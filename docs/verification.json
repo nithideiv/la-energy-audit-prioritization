@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-29",
+  "pytest": {
+    "command": "python -m pytest -q tests",
+    "passed": 23,
+    "failed": 0
+  },
+  "integration_checks": [
+    "Scripts 03,05,06,09,10,11,12,13 completed using existing local downloads and geocodes",
+    "Analysis and final-report artifact checksums verified",
+    "One split per building; all scored predictions held out",
+    "Specialist routing selected on validation support and MAE only",
+    "Nine final-report figures and five cards readable",
+    "LaTeX paper compiled successfully with bundled figure snapshots"
+  ],
+  "primary_test_buildings": 1385,
+  "primary_test_rows": 3680,
+  "primary_general_model": "absolute_boosting",
+  "overleaf_status": "Remote copy not yet synchronized; requires browser access"
+}

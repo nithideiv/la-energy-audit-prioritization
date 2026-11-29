@@ -1,6 +1,6 @@
 # LA Building Energy Audit Prioritization
 
-Project for CSCI 461. It downloads 2023–2025 Los Angeles EBEWE records and NOAA GHCN-Daily observations, cleans and joins them, compares building-only and building-plus-weather regression models using building-grouped validation, and produces a cautious audit-priority ranking.
+Project downloads 2023–2025 Los Angeles EBEWE records and NOAA GHCN-Daily observations, cleans and joins them, compares building-only and building-plus-weather regression models using building-grouped validation, and produces a cautious audit-priority ranking. A second analysis (steps 11–12) asks whether per-property-type models beat one general model, recommends which model to use for which property type, and reports feature importance and fairness by property type.
 
 ## Research question
 
@@ -34,11 +34,26 @@ python scripts/04_geocode_buildings.py --prepare
 python scripts/04_geocode_buildings.py --parse data/raw/census_batch_result.csv
 python scripts/05_build_model_table.py
 python scripts/06_eda.py
-python scripts/07_model_and_rank.py      # slowest step: several minutes (random forests, 5-fold + held-out)
+python scripts/07_model_and_rank.py      # slowest of the first ten: several minutes (random forests, 5-fold + held-out)
 python scripts/08_cluster.py
 python scripts/10_peer_compare.py        # explicit like-for-like building comparisons
 python scripts/09_report_figures.py      # report figures + report_stats.json (seconds; trains nothing)
+python scripts/11_property_type_results.py   # per-type models, model portfolio, held-out test, importance, HTML report
+python scripts/12_property_type_extras.py    # recommendation table, fairness, interval coverage, building audit cards
+python scripts/13_final_report.py           # canonical report with checked figures, tables, and provenance
+pytest -q tests
 ```
+
+Step 12 options:
+
+```bash
+python scripts/12_property_type_extras.py --cohort stable_single_building   # default; other cohorts: all_eligible, common_types
+python scripts/12_property_type_extras.py --building-id 10353               # card for a specific building (repeatable)
+python scripts/12_property_type_extras.py --interval scaled                 # type-scaled interval radius instead of constant
+python scripts/12_property_type_extras.py --no-report                       # do not insert the extras into the HTML report
+```
+
+Step 11 reads the `property_type_analysis` block of `config.yml` (forest size, minimum buildings for a specialist model, minimum validation gain, and so on). Step 12 reads only what step 11 wrote, so rerun 11 first if 12 reports a missing file.
 
 The Census batch geocoder is deliberately a manual checkpoint so no addresses are sent without a team member reviewing the file. If the LA download already includes reliable latitude/longitude, Step 4 will use those and may not need a batch upload. Geocodes accumulate in `data/interim/geocodes.csv`, so after a fresh download only addresses not yet matched are prepared for upload.
 
@@ -56,6 +71,8 @@ The Census batch geocoder is deliberately a manual checkpoint so no addresses ar
 | 8 | `08_cluster.py` | model table | cluster tables |
 | 9 | `10_peer_compare.py` | model table | annual peer comparisons and peer-based audit ranking |
 | 10 | `09_report_figures.py` | outputs of steps 3–8 plus peer ranking | report figures, `outputs/report_stats.json` |
+| 11 | `11_property_type_results.py` | model table (needs `number_of_buildings` and `needs_data_review` from step 5), `config.yml` | `outputs/property_type_results/`: held-out predictions, per-type test metrics, calibration predictions, feature-block importance, HTML report |
+| 12 | `12_property_type_extras.py` | outputs of step 11 | recommendation table, interval coverage, selection fairness, held-out audit screen, figures 08–12, building audit cards |
 
 ## 3. Outputs
 
@@ -68,7 +85,11 @@ Data files:
 
 Reports and tables in `outputs/`:
 
-- `data_quality_report.json`: exclusions, duplicates, coverage, the source column used for the year (`year_source_column`), and usable rows per year (`usable_rows_by_year`)
+- `data_quality_report.json`: exclusions, duplicates, coverage, the source column used for the year (`year_source_column`), and usable rows per year (`usable_rows_by_year`).
+  `excluded_rows_by_year_and_compliance_status` counts excluded records by year and compliance status after duplicate removal.
+  Each excluded record is counted once, even if both floor area and Site EUI are invalid.
+  Status labels are trimmed and upper-cased. Missing or blank statuses (including a missing source column) use `UNKNOWN`.
+  Only year/status groups with exclusions are included.
 - `geocoding_report.json`: match rate
 - `join_report.json`: rows geocoded and joined to weather, median station distance
 - `missingness.csv`: missing fraction per column in the model table
@@ -89,23 +110,59 @@ Figures in `outputs/figures/`:
 - `site_eui_by_year.png`, `site_eui_by_property_type.png`, `cdd_vs_site_eui.png`: exploratory plots (step 6)
 - `report_fig1_eui_distribution.png`, `report_fig2_correlations.png`, `report_fig3_model_mae.png`, `report_fig4_residual_persistence.png`, `report_fig5_ranking.png`: report figures (step 9)
 
+### Per-property-type analysis (steps 11–12), in `outputs/property_type_results/`
+
+Question: does fitting models for subsets of building types predict better than one general model, and which model should be used for which property type?
+
+**Design.** Buildings are split into train / validation / calibration / test (50 / 20 / 10 / 20 %), with all years of a building in the same split. Models are frozen after the validation step, and the test set never influences which model is chosen for a type. The analysis is repeated on three cohorts (different ways to filter the data):
+
+- `all_eligible`: every building that passes the basic modeling filters
+- `common_types`: only property types with at least 100 training buildings
+- `stable_single_building` (primary): one-building reporting boundary, floor area at least 1,000 ft², and no `needs_data_review` flag
+
+**Candidate models.** Property-type median, ridge, random forest, and absolute-error gradient boosting. The best general model is selected on validation data.
+
+**Thin buckets.** A property type is routed to its own specialist model only if it has at least 60 training and 20 validation buildings and the specialist improves validation MAE by at least 5% over the selected general model. Otherwise the type uses the general model. Types below `min_report_test_buildings` (20) test buildings are not reported separately.
+
+**Intervals.** 90% split-conformal intervals from the calibration buildings (the largest absolute annual error per building), with a constant radius by default or a type-scaled radius with `--interval scaled`. Coverage varies by type, which is reported in `interval_coverage_by_type.csv` rather than hidden.
+
+**Main files** (step 11):
+
+- `heldout_predictions.csv`: general and portfolio prediction for every test building-year
+- `per_type_test_metrics.csv`: per-type error for the general model, the portfolio, and the type median
+- `calibration_predictions_<cohort>.csv`: calibration-split predictions used by step 12 for intervals
+- `feature_block_importance.csv`: permutation importance by feature block and, for step 12, single columns and within-type scopes
+- the HTML results report
+
+**Main files** (step 12):
+
+- `recommendations_by_type.csv`, `recommendations.md`: for each property type, which model to use and why (the takeaway table)
+- `interval_coverage_by_type.csv`: observed coverage of the 90% interval by type
+- `selection_fairness_by_type.csv`: error and audit-selection rate by property type
+- `heldout_screen.csv`: audit screen applied to held-out buildings only
+- Figures: 08 recommendation by type, 09 fairness by type, 10 interval coverage, 11 actual vs. predicted, 12 feature importance
+- `figures/building_cards/<building_id>_audit_card.png`: the view for an individual building manager (reported vs. expected energy per year, typical error band, and why the building does or does not meet the audit screen)
+
+Limitations to state when reporting these results: the analysis uses one split, so a specialist route that wins by a small margin is provisional; the common-types cohort depends on which buildings land in training; the audit ranking from step 12 covers held-out buildings only; interval coverage is uneven across property types.
+
 ### Rerunning with new data
 
-Everything downstream of the download is recomputed from the data, so rerunning steps 1–9 updates all tables and figures. Step 9 computes its labels (counts, medians, flagged totals, best model) from the outputs, so the figures stay consistent with the data. The written report is not regenerated: after a rerun, take new numbers from `outputs/report_stats.json`. The LA portal is updated over time, so a later download can change counts slightly (an earlier download had 21,418 usable rows and the October 26, 2026 download had 21,523).
+Everything downstream of the download is recomputed from the data, so rerunning steps 1–13 updates all tables and figures. Step 9 computes its labels (counts, medians, flagged totals, best model) from the outputs, so the figures stay consistent with the data. The written report is not regenerated: after a rerun, take new numbers from `outputs/report_stats.json` and `outputs/property_type_results/`. The LA portal is updated over time, so a later download can change counts slightly (an earlier download had 21,418 usable rows and the October 26, 2026 download had 21,523).
 
 ## 4. Methodological guardrails
 
-- All rows from one building stay in the same fold.
+- All rows from one building stay in the same fold or split.
 - Imputation, one-hot encoding, scaling, and model fitting occur inside each training fold.
 - Energy-derived variables (ENERGY STAR score, weather-normalized EUI, emissions, total energy) are not predictors.
 - Rows with Site EUI above `site_eui_model_max` are set aside for review instead of being modeled.
 - Buildings are ranked only if they have usable records in all three years and positive residuals in at least two years.
-- `excess_kbtu = (actual Site EUI − out-of-fold predicted Site EUI) × floor area`.
+- `excess_kbtu = (actual Site EUI − predicted Site EUI) × floor area`.
 - Negative residuals are retained in annual predictions; they are not silently set to zero.
 - Rankings include model-choice sensitivity and top-decile overlap, not just one final ordered list.
 - Treat `check_data_first` buildings as records to verify before treating them as audit candidates.
 - The peer ranking excludes records with changing reported core characteristics, multiple-building reporting boundaries, or floor area below 1,000 ft². It ranks only buildings above their peer median in at least two years and on average.
 - Occupancy (`OCCUPANCY` in the raw file, a self-reported 0-100 percent) is tested only in the `*_occ` models, which are scored on the same folds and seed as their non-occupancy counterparts. It is blank only for buildings that never filed energy data, so it is missing in 0% of modeled rows. Values outside 0-100 are treated as missing. The ranking still uses `rf_weather`.
+- In steps 11–12, the test split never alters which model is routed to a property type, and a property type is never fit on its own below the training and validation thresholds in `config.yml`.
 
 ## 5. Interpreting the results
 
@@ -117,11 +174,20 @@ Compare models on the grouped out-of-fold rows of `model_metrics.csv` (the held-
 
 - Adding occupancy (`linear_weather_occ`, `rf_weather_occ`) lowered grouped out-of-fold MAE by 0.03 (linear) and 0.06 (random forest) kBtu/ft², and the bootstrap intervals in `occupancy_effect_bootstrap` include zero, so the gain is not distinguishable from noise. Random forest RMSE and R² were slightly worse with it. Occupancy is 95-100% for most buildings, so it carries little signal; the exception is the few buildings below 50% occupied, which have much lower EUI.
 
-These numbers will shift if the data change; see `report_stats.json` for the current values.
+Per-property-type results (steps 11–13, refreshed local snapshot, stable single-building cohort). These use 3,680 annual test records from 1,385 unseen buildings and a separate training/validation/calibration/test design; their MAE values must not be compared directly with the legacy grouped OOF results above:
+
+- Validation selects absolute-error gradient boosting as the general model. Test MAE is 19.708 for that model, 19.713 for the routed portfolio, and 19.794 for the property-type median baseline.
+- Portfolio minus general MAE is +0.0045, with a paired building-bootstrap 95% interval of [−0.0076, +0.0163]. This test does not establish an overall gain from specialization.
+- General minus baseline MAE is −0.0857, with interval [−0.5963, +0.4854]. The small point improvement does not establish that the general model outperforms the type median.
+- Only Self-Storage Facility is routed to a validation-selected specialist (absolute-error gradient boosting). All other types fall back to the general model. Test results do not alter those routes.
+- The calibrated 90% prediction interval covers all recorded years for 92.7% of test buildings overall; group coverage is reported separately and is not guaranteed.
+- The canonical illustrated report is `outputs/final_report/final_results_report.html`; its manifest checks the provenance of the tables, nine figures, and example audit cards.
+
+See `docs/final_results.md` and the regenerated files in `outputs/final_report/` for current results. Earlier 19.42 / 19.39 / 20.53 results and Distribution Center routing describe an older run and are superseded.
 
 ### Building-type exclusion experiment
 
-Run `python scripts/12_type_exclusion_experiment.py` after the standard modeling step to test whether each property type affects predictions for other buildings. It reproduces the existing fixed 20% building-held-out results, then removes each type in turn and retrains the weather linear model, weather random forest, and property-type median baseline. All years of any building ever reporting the omitted type are removed. The original split, model settings, and retained evaluation buildings stay fixed for each paired comparison.
+The previously saved exclusion results describe the earlier 21,178-row snapshot and are historical; they must not be pooled with the refreshed specialist evaluation. Run `python scripts/12_type_exclusion_experiment.py` after the standard modeling step to test whether each property type affects predictions for other buildings. It reproduces the existing fixed 20% building-held-out results, then removes each type in turn and retrains the weather linear model, weather random forest, and property-type median baseline. All years of any building ever reporting the omitted type are removed. The original split, model settings, and retained evaluation buildings stay fixed for each paired comparison.
 
 Results are saved separately in `outputs/type_exclusion/`: `summary.csv`, `by_evaluated_type.csv`, `heldout_rows.csv`, `predictions.npz`, and `experiment.json`. The `COMPLETE` marker confirms that every type finished. Negative `delta_MAE` means retraining improved error on the same retained test rows. Comparing these errors directly with the full-population MAE would confound retraining with changes in the evaluation population. Building-bootstrap intervals describe evaluation uncertainty conditional on these fitted models; this is an exploratory single-split experiment with multiple comparisons, not an independent final test or an estimate of variability across training seeds.
 
@@ -131,24 +197,15 @@ Results are saved separately in `outputs/type_exclusion/`: `summary.csv`, `by_ev
 pytest -q tests
 ```
 
-## 7. Team split
+This includes `tests/test_property_extras.py`, which checks the Wilson interval, the type-scaled conformal radius, and the audit-screen rule and ranking used in step 12.
 
-| Owner | Primary work | Handoff |
-|---|---|---|
-| Reda | EBEWE download, schema log, building cleaning | `buildings_clean.csv` + quality report |
-| Daryl | NOAA download, quality flags, annual aggregation | `weather_annual.csv` |
-| Srujan | Address review, Census batch, nearest station join | geocodes + match report |
-| Nithi | EDA, grouped models, rankings, stability checks, report figures | figures + metrics + ranking + `report_stats.json` |
-
-Everyone should review the final exclusion rules and interpretation before submission.
-
-## 8. Data sources
+## 7. Data sources
 
 - LA EBEWE: https://data.lacity.org/d/9yda-i4ya
 - NOAA GHCN-Daily: https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily
 - Census Geocoder: https://geocoding.geo.census.gov/geocoder/
 
-## 9. Year definition
+## 8. Year definition
 
 The current portal export labels the year field `Program Year` (the portal description calls it the "Compliance Year"). The cleaning script reads it as `year` and also accepts the aliases `Compliance Year` and `Reporting Year`; the column actually used is recorded as `year_source_column` in `outputs/data_quality_report.json`.
 
@@ -162,3 +219,7 @@ The current portal export labels the year field `Program Year` (the portal descr
 - The evidence comes from LADBS instruction documents for earlier program years. We did not find a statement specific to PY 2023–2025, so confirm with LADBS (ladbs.ebewe@lacity.org) if the exact wording matters.
 - Filing for the most recent program year lags the consumption year. PY 2025 (calendar-2025 data, filed in 2026) has fewer usable rows than earlier years (6,603 against 7,566 for 2023 in the October 26, 2026 download), so the three-year ranking eligibility rule may exclude more buildings than it otherwise would.
 - The original year field is kept unchanged in `buildings_clean.csv`.
+
+### Updated paper
+
+The current paper is `docs/preliminary_report.tex`, with its compiled PDF at `docs/preliminary_report.pdf`. It uses the refreshed stable-single-building test results, includes the specialist comparison and COMPAS-inspired evaluation framework, and labels the earlier type-exclusion figure as historical. The exact figures used by the paper are retained under `docs/report_figures/` so the saved paper compiles independently of ignored analysis outputs. Compile from `docs/` using `pdflatex preliminary_report.tex` twice. After rerunning the analysis, refresh the corresponding paper figures from step 13 and review the narrative and tables before recompiling.

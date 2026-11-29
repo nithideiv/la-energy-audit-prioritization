@@ -3,25 +3,25 @@
 \usepackage[T1]{fontenc}
 \usepackage{times,graphicx,booktabs,amsmath,microtype}
 \usepackage[hidelinks]{hyperref}
-\graphicspath{{../outputs/figures/}{outputs/figures/}}
+\graphicspath{{report_figures/}}
 \setlength{\parindent}{1em}
 \setlength{\parskip}{3pt}
 \raggedbottom
 \title{\bfseries Prioritizing Energy Audits in Los Angeles\\Using Comparisons Among Buildings}
 \author{Srujan Jagadeesha, Nithi Deivanayagam, Reda Boutayeb, Daryl Christi\\[4pt]
   \normalsize CSCI-461: Artificial Intelligence for Sustainability}
-\date{Preliminary report \quad $\cdot$ \quad November 2026}
+\date{Updated report \quad $\cdot$ \quad November 29, 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
-Which buildings warrant an energy audit when the city can investigate only a fraction of its building stock? We compare annual energy use per square foot across Los Angeles properties reporting in 2023--2025. We link building disclosures to daily weather observations and evaluate benchmarks on 21,178 building-year records from 8,016 buildings. A median calculated separately for each property type yields a lower mean absolute error than either linear regression or a random forest. We therefore examine individual buildings against both model predictions and explicit groups of similar properties. A screen requiring repeated above-peer use identifies 2,390 candidates. Of these, 91 have unusually large ratios that warrant checking the underlying records. We present these results as evidence for selecting audit sites. Quantifying achievable savings and comparing investments are subsequent decisions that require additional observations.
+Which buildings warrant investigation when an audit team has limited capacity? We link Los Angeles energy disclosures for 2023--2025 to annual weather and compare general and property-type-specific prediction models. The refreshed data contain 21,617 usable annual records; our primary stable single-building cohort contains 18,497 records from 7,015 buildings. On 3,680 test records from 1,385 unseen buildings, validation-selected absolute-error gradient boosting achieves mean absolute error (MAE) 19.708, versus 19.794 for the property-type median. The paired building-bootstrap interval for this difference includes zero. A validation-selected specialist portfolio achieves MAE 19.713 and likewise shows no established overall gain. We therefore retain simple benchmarks as a reference, present model gaps as investigation signals, and report uncertainty and selection disparities by property type. A COMPAS-inspired fairness framework specifies the additional independent audit outcomes needed to evaluate false-positive and false-negative rates. Consumption gaps are not verified retrofit savings.
 \end{abstract}
 \section{Introduction}
 An audit team choosing between a warehouse and an office faces two questions. How much energy does each building use relative to others doing similar work? And how large is that difference across the entire property? The first question guards against singling out energy-intensive uses merely because of their function. The second explains why a modest difference in a large building can deserve attention alongside a much larger percentage difference in a small one.
 
 We ask whether buildings of comparable use, size, age, and location show persistent differences in annual site energy use intensity (EUI), and whether those differences can guide the choice of audit sites. Our unit of observation is one building in one reporting year. Our unit of decision is a building observed over multiple years. Each recommendation should therefore explain both the choice of comparison group and the length of time for which the difference persists.
 
-We first evaluate how well building characteristics and annual weather predict EUI for a building excluded from training. We then compare actual EUI with the median for nearby peers in a space defined by building characteristics. Finally, we convert the intensity difference to an annual energy quantity and test whether the shortlist changes when we vary the number of peers. These comparisons supply a starting point for a broader decision about which investigations to fund under a limited budget.
+We evaluate how well building characteristics and annual weather predict EUI for buildings excluded from training. We compare a general model with models fitted separately within each property type, choosing routes on validation data. We then convert persistent positive prediction gaps to annual energy quantities and examine how screening rates and uncertainty vary across uses. These comparisons supply a starting point for a broader decision about which investigations to fund under a limited budget.
 \newpage
 \section{Related Work and Background}
 The selection of a reference population determines what a benchmark can tell an auditor. Mathew et al.\ compiled data from over 750,000 buildings in the U.S. Department of Energy's Buildings Performance Database and examined how well different groups were represented relative to national surveys \cite{mathew}. A large sample can still contain few examples of a particular use. This issue arises locally in Los Angeles. Multifamily properties supply more than half of our modeled observations, whereas a specialist facility can have only a handful of potential peers. We address representation by requiring a minimum number of other properties within the same type and reporting year. Section 5 explains why a minimum count alone cannot establish similarity.
@@ -32,101 +32,125 @@ The temporal resolution of the measurements also shapes the investigation. Mille
 
 Together, these studies motivate three choices in our design. We use property type as an explicit baseline, measure prediction error on buildings held out as entire groups, and preserve the distinction between a screening signal and an intervention estimate. The Los Angeles results bring these choices together in a comparison between a citywide predictive model and a local peer median. The comparison matters because a low average prediction error across a city does not by itself identify which individual buildings have trustworthy reference groups.
 \newpage
-\section{Data}
-\subsection{Sources and sample construction}
-The City of Los Angeles Existing Buildings Energy and Water Efficiency (EBEWE) disclosures supply building identifiers, addresses, program year, primary property type, floor area, year built, occupancy, and annual site EUI \cite{la}. Site EUI is measured in thousands of British thermal units per square foot per year (kBtu/ft$^2$/year). We analyze the October 2026 project snapshot. The raw export contains 96,156 rows across years. Filtering to program years 2023--2025 yields 33,715 distinct building-year records with no duplicate keys in this snapshot.
+\section{Data and revised evaluation population}
+The EBEWE export contains 96,151 rows. Restricting program year to 2023--2025 yields 33,710 building-year records, with no duplicate keys in this snapshot. Positive floor area and site EUI leave 21,617 usable records from 8,158 buildings; 6,024 have all three usable years. Site EUI is measured in kBtu/ft$^2$/year. We retain exclusion reasons rather than replacing missing observed energy with predictions.
 
-\begin{center}\small
-\begin{tabular}{lrrrr}\toprule
-Sample stage & 2023 & 2024 & 2025 & Total\\\midrule
-In-scope disclosures &11,243&11,231&11,241&33,715\\
-Positive floor area and EUI &7,566&7,354&6,603&21,523\\
-Regression sample &7,445&7,238&6,495&21,178\\\bottomrule
-\end{tabular}\\[5pt]
-Table 1. Counts refer to records. The same building can appear in each year.
-\end{center}
+\begin{table}[ht]\centering\small
+\begin{tabular}{lrrr}\toprule
+Program year & Usable records & Excluded: complied & Excluded: not complied\\\midrule
+2023 &7,575&87&3,581\\
+2024 &7,373&80&3,777\\
+2025 &6,669&68&4,500\\\bottomrule
+\end{tabular}
+\caption{Refreshed disclosure counts. A building can appear in multiple years. Exclusion status describes filing status, not energy efficiency.}
+\end{table}
 
-The largest loss occurs before modeling. Across the three years, 12,192 records have missing or nonpositive EUI. In 11,937 records, floor area, construction year, type, and occupancy are missing together. All these latter records carry a noncompliance status. Using predicted energy as if it were observed would obscure which properties actually reported high consumption. We retain exclusion reasons and require a positive observed EUI. The usable fraction declines from 67.3\% in 2023 to 58.7\% in 2025. A ranking requiring three years therefore describes persistent reporters and may underrepresent buildings with late or incomplete filings.
+There are 12,093 missing or nonpositive EUI records and 11,835 invalid or missing floor-area records; exclusion reasons overlap. The smaller usable sample in 2025 limits conclusions about buildings with incomplete reporting. We geocode addresses with the Census service and join annual summaries from three NOAA stations by nearest location. Weather is linked to 21,293 usable records. Requiring positive area and EUI, observed weather, and EUI no greater than the existing 2,000-unit review cap leaves 21,272 eligible records from 8,029 buildings. Extreme records remain available for review. Program year is treated as consumption year, and only nine station-year weather profiles are available.
 
-\subsection{Geographic and temporal linkage}
-We obtain coordinates using Census address geocoding \cite{census} and assign each located building to the nearest of three NOAA stations by great-circle distance. The stations represent Downtown/USC, LAX, and Burbank Airport. For each station and year we remove quality-flagged observations, convert temperatures and precipitation to common units, and aggregate mean temperature, precipitation, heating and cooling degree days relative to 65$^\circ$F, and days with a maximum above 90$^\circ$F \cite{noaa}. We interpret program year as consumption calendar year for this join. That alignment is an assumption for the three study years.
+We compare three prespecified populations: all eligible records; common property types with at least 100 distinct training buildings; and a primary stable single-building cohort. The primary cohort requires exactly one reported building, at least 1,000 ft$^2$, and no cross-year characteristic review flags. It contains 18,497 records from 7,015 buildings. Cross-year filtering uses the study-period disclosures; this experiment concerns unseen buildings in that period, not future-year forecasting.
 
-Of 21,523 usable records, 21,199 have linked weather. The median station distance is 5.29 miles. We set aside another 21 records above the project review threshold of 2,000 kBtu/ft$^2$/year. This leaves 21,178 records and only nine distinct station-year weather profiles. Nearby buildings can therefore share a weather value while experiencing different local conditions.
-\newpage
-\subsection{Distributions and transformations}
-The regression sample includes 8,016 distinct buildings, of which 5,865 contribute all three years. The other 2,151 still inform model evaluation. The outcome is continuous. The relevant imbalance is coverage across building uses: 11,237 observations (53.1\%) are multifamily housing and 2,177 (10.3\%) are offices, across 72 property types. This mix makes the aggregate error particularly sensitive to performance on multifamily housing. A specialist use merits a separate check before an individual recommendation.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth,height=.77\textheight,keepaspectratio]{01_filter_experiments.png}
+\caption{Sample-filter sensitivity. Methods within a cohort use the same test records. Differences between cohorts also reflect different building populations; lower cross-cohort MAE does not establish that a filter improved prediction for the original population.}
+\end{figure}
+\section{Methods}
+\subsection{Building-level separation and model selection}
+All annual records for a building stay together. Fixed assignments allocate approximately 50\% of buildings to training, 20\% to validation, 10\% to interval calibration, and 20\% to final testing. The primary cohort has 3,517 training, 1,399 validation, 714 calibration, and 1,385 test buildings. Cohorts share the underlying building assignments. Preprocessing is fitted on training data; validation selects models and routing; calibration sets prediction intervals; test data evaluate the frozen choices.
 
-\begin{center}
-\includegraphics[width=.99\linewidth]{report_fig1_eui_distribution.png}\\
-\small Figure 1. Distribution of modeled annual site EUI and medians for common property types. The logarithmic horizontal scale on the left preserves the high-use tail.
-\end{center}
+Predictors include property type, log floor area, age, location, reporting year, annual weather, and occupancy. Emissions and other variables derived from energy consumption are excluded to avoid target leakage. Candidates are a training property-type median, ridge regression, a 200-tree random forest, and gradient boosting trained with absolute-error loss. The general family is selected by validation MAE. This is one fixed held-out experiment, distinct from the earlier five-fold out-of-fold analysis.
 
-Median site EUI is 35.1, compared with a mean of 45.7 and a 95th percentile of 119.2. The median non-refrigerated warehouse reports 10.0, compared with 37.4 for offices. A citywide benchmark consequently tends to assign different starting positions to these two uses. Median floor area is 38,689 ft$^2$ and median building age is 48 years. Across the pooled records, Spearman rank correlations of EUI with floor area, age, and cooling degree days are $-0.031$, $0.012$, and $0.020$. These marginal relationships can conceal differences within uses. Emissions correlate more strongly ($0.691$), but they reflect energy consumption and would leak information about the outcome into predictions.
+\subsection{Specialist portfolio}
+For each property type, a specialist requires at least 60 training buildings and 20 validation buildings. The best eligible specialist family is selected by validation MAE. It replaces the selected general model only if its validation MAE is at least 5\% lower. Other types fall back to the general model. These support thresholds are practical choices, not guarantees of statistical power. Test results never change a route. Individual type plots require at least 20 test buildings; detailed tables retain types with limited support.
 
-We derive age by subtracting the construction year from program year, mark negative ages as missing, and treat occupancy outside 0--100\% as missing. The regression pipeline fits numerical median imputation, missingness indicators, scaling, and categorical imputation and encoding within training folds. The retained records have complete core characteristics in this snapshot. We exclude emissions, energy scores, and weather-normalized EUI from predictors. Peer comparisons require observed matching features and use log floor area to compare proportional differences in size.
-\newpage
-\section{First Empirical Results}
-\subsection{Predicting annual intensity on unseen buildings}
-The regression task estimates annual EUI from property type, floor area, age, location, and reporting year. We compare two median baselines, linear regression, and a random forest with 300 trees and at least three training observations per leaf. Weather and occupancy enter in successive alternatives. Five-fold grouped validation keeps all years for a given building on the same side of each split. Each baseline is recomputed using only training observations. A property type absent from training receives the overall training median.
+\subsection{Uncertainty and screening}
+Paired uncertainty intervals resample whole test buildings 500 times, retaining their annual records together. Overall MAE weights annual records, so buildings with more years contribute more observations. Bootstrap intervals describe uncertainty conditional on the frozen models and this split; they do not include variability from repeating model selection.
 
-\begin{center}\small
+Separate calibration buildings provide each building's maximum annual absolute prediction error. The exact finite-sample 90\% conformal order statistic targets simultaneous coverage across available years for a new exchangeable building. It is a marginal building-level target, not a guarantee within every type. A scaled sensitivity analysis divides errors by expected EUI with a floor of 5 units.
+
+A held-out building meets the audit screen when all three years are available, at least two have positive prediction gaps, and the mean annual absolute consumption gap is positive:
+\[
+\bar e_i=\frac{1}{3}\sum_{t=2023}^{2025}A_{it}(y_{it}-\hat y_{it}).
+\]
+Negative annual gaps remain in this mean. Candidates are ordered by $\bar e_i$; an actual-to-expected ratio above five triggers data review. The screen does not require exceeding a prediction interval. It describes model-relative consumption, not a verified actionable opportunity or statutory audit eligibility.
+
+\section{Results and implications}
+\subsection{General models and the median baseline}
+\begin{table}[ht]\centering\small
 \begin{tabular}{lrrr}\toprule
 Method & MAE & RMSE & $R^2$\\\midrule
-Overall median &26.11&66.26&$-0.026$\\
-Property-type median &\textbf{22.23}&62.59&0.085\\
-Linear, building characteristics &24.62&60.58&0.142\\
-Linear, with weather &24.61&60.59&0.142\\
-Linear, with weather and occupancy &24.59&60.58&0.142\\
-Random forest, building characteristics &24.79&62.98&0.073\\
-Random forest, with weather &24.77&63.02&0.072\\
-Random forest, with weather and occupancy &24.71&63.58&0.055\\\bottomrule
-\end{tabular}\\[5pt]
-Table 2. Out-of-fold performance over the same 21,178 observations. MAE and RMSE are expressed in kBtu/ft$^2$/year. Smaller errors are better.
-\end{center}
+Property-type median & 19.794 & 61.144 & 0.121 \\
+Ridge regression & 22.978 & 60.273 & 0.146 \\
+Random forest & 22.939 & 63.843 & 0.042 \\
+Selected general: MAE boosting & 19.708 & 62.208 & 0.090 \\
+Validation-selected portfolio & 19.713 & 62.208 & 0.090 \\
+\bottomrule\end{tabular}
+\caption{Identical primary test records: 3,680 annual observations from 1,385 unseen buildings. MAE and RMSE are in original EUI units. The general model was chosen on validation MAE.}
+\end{table}
 
-Grouping by property type reduces mean absolute error (MAE) by 3.89 units versus the overall median. Adding more features through regression does not improve this metric. Linear regression performs better on root mean squared error (RMSE), which gives larger misses more weight. Thus the preferred model depends on whether typical absolute errors or occasional large errors matter more. Even the linear models explain only about 14\% of observed variation on held-out buildings.
+The selected boosting model improves the median baseline's point MAE by only 0.086 units (about 0.4\%). The general-minus-median difference is $-0.0857$, with a 95\% paired building-bootstrap interval of $[-0.5963,+0.4854]$. This test does not distinguish their typical absolute prediction errors. The median has lower RMSE, while ridge has the highest $R^2$ among these candidates; metric choice matters. Neither the earlier statement that the median beats every learner nor a new claim that boosting is decisively superior is supported for this revised experiment.
 
-For the forest, weather reduces MAE by 0.017 units. A paired bootstrap resampling buildings gives a 95\% interval of $[-0.072,0.044]$ for that change. Occupancy further reduces forest MAE by 0.059 units, with interval $[-0.238,0.130]$. Both intervals include zero. These data give little evidence of an average predictive gain from either addition. Annual aggregation and limited geographic variation constrain what this experiment can reveal about weather.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth,height=.77\textheight,keepaspectratio]{02_general_candidates.png}
+\caption{General candidates on identical primary test records. The highlighted family was selected on validation data. Test bars describe the frozen candidates and do not select the model.}
+\end{figure}
+\subsection{Do separate property-type models help?}
+Only the Self-Storage Facility specialist meets the primary cohort's validation support and improvement rule. All other types use the general model. The resulting portfolio MAE is 19.713, versus 19.708 for the general model: portfolio minus general is $+0.0045$, with interval $[-0.0076,+0.0163]$. Thus specialization does not establish an overall improvement. For self-storage itself, test MAE is approximately 6.11 for the specialist and 5.81 for the general model. A validation-selected route can underperform on fresh buildings; we do not reverse the decision using test outcomes.
 
-The existing regression screen uses the weather forest's out-of-fold prediction as a reference. It counts years above prediction and orders eligible buildings by mean annual excess energy. Because the forest underperforms the type median on MAE and two positive years can coexist with a negative three-year average, we treat the regression list as a secondary comparison.
-\newpage
-\subsection{Repeated excess relative to matched peers}
-Our primary screen starts from measured building characteristics. It operates independently of the regression predictions. Within each property type and year, we standardize log floor area, age, latitude, longitude, and occupancy, then select up to ten nearest other records by Euclidean distance, requiring at least eight. Location serves as the current proxy for local weather in this step. Matching excludes energy variables. A separate exploratory clustering analysis uses EUI and emissions and therefore cannot serve as an independent definition of comparable peers.
+Eleven types have at least 20 test buildings, while 38 have limited individual evaluation support. The general model's errors vary substantially: approximately 10.46 for multifamily housing, 16.72 for offices, and 90.89 for manufacturing/industrial plants. These differences warrant type-specific checks of operating conditions and reporting boundaries, rather than assuming one aggregate MAE describes every use.
 
-Let $y_{it}$ denote observed EUI for building $i$ in year $t$, $m_{it}$ its peer median, and $A_{it}$ its floor area. The annual excess quantity is
-\[
- e_{it}=A_{it}(y_{it}-m_{it}).
-\]
-We require peer observations in all three years, positive intensity differences in at least two, and positive mean excess energy over all three. Negative annual differences count in that mean. Sorting by mean $e_{it}$ gives priority to the absolute scale of the discrepancy. The annual ratio $y_{it}/m_{it}$ describes its relative magnitude.
+The broad eligible and common-type cohorts also have portfolio-minus-general intervals containing zero. For common types, the general-minus-median interval excludes zero, but it concerns a different, more restricted population. It cannot establish an improvement across the primary or full eligible population. We do not select a filter because its test score is favorable.
 
-The quality screen holds out 976 buildings with changes in property type or construction year, floor-area changes over 20\%, reported multiple buildings, or areas below 1,000 ft$^2$. These flags overlap and can reflect legitimate changes. The default comparison covers 18,235 building-years and produces 2,390 candidates. One office of approximately 1.70 million ft$^2$ averages 66.6 EUI against a mean annual peer median of 32.3 and exceeds its benchmark in each year. Its fourth-place rank illustrates the role of scale. The first-ranked refrigerated warehouse averages 909.0 against 55.5. Its extreme ratio calls for checking refrigeration duty, reporting boundaries, and meters before drawing a conclusion.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth,height=.77\textheight,keepaspectratio]{03_general_vs_specialist.png}
+\caption{General and best eligible specialist MAE by property type, evaluated on the same primary test buildings. Whiskers resample whole buildings. Missing specialist bars indicate insufficient training or validation support. Showing a specialist does not mean the portfolio selected it.}
+\end{figure}
 
-\begin{center}\small
-\begin{tabular}{lrrr}\toprule
-Maximum peers requested &8&10&15\\\midrule
-Ranked buildings &2,394&2,390&2,408\\
-Buildings in highest decile &240&239&241\\\bottomrule
-\end{tabular}\\[5pt]
-Table 3. Sensitivity to neighborhood size with the same minimum of eight peers.
-\end{center}
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth,height=.77\textheight,keepaspectratio]{05_actual_vs_predicted.png}
+\caption{Predicted versus reported EUI, residuals, and example uses. Plot axes are restricted for visibility; the reported metrics include every test record. Absolute-error boosting targets typical consumption, so a positive mean signed error can persist in a skewed distribution.}
+\end{figure}
+\subsection{Feature importance and prediction intervals}
+Permutation diagnostics examine the selected primary general model on unseen buildings. Individual-feature shuffles and joint weather-block shuffles answer different questions because correlated inputs can share predictive information. Variation over repeated shuffles is not a confidence interval. Importance indicates predictive association and cannot identify an equipment fault or a causal retrofit effect.
 
-Top-decile Jaccard similarity (intersection divided by union) is 0.893 for 8 versus 10, 0.860 for 10 versus 15, and 0.808 for 8 versus 15. The upper end of the list is fairly consistent under these choices. Membership stability cannot establish whether a property needs a retrofit. In the default ranking, 91 buildings have a mean annual actual-to-peer ratio above five. They remain flagged for review, including six of the first ten.
-\newpage
-\section{Preliminary Conclusion and Remaining Work}
-Los Angeles disclosures support a repeatable way to find buildings that consistently use more energy than comparable properties. Property type explains enough variation to improve on a citywide median. Detailed regression gives limited additional guidance on typical error, while explicit peer comparison gives an auditor an interpretable point of reference. Two questions remain open for any selected site: how similar its peers really are, and whether an inspection would identify an actionable cause.
+The primary constant interval radius is 48.40 EUI units. Observed simultaneous building coverage is 92.7\% for a 90\% target; the scaled alternative gives about 92.3\%. Wide intervals and uneven within-type coverage limit confident building-level interpretation. Coverage should be read alongside interval width, group counts, and error magnitudes. Prediction intervals quantify reported-use uncertainty, not savings uncertainty.
 
-\paragraph{Verify comparability and reporting boundaries.} We will inspect the annual records in the two review queues, beginning with high-ranked cases and a sample of unflagged cases from the same uses. The first pass will compare address, floor area, building count, and year built against assessor records, recording ambiguous parcel matches separately. We will inspect the distances to selected peers and test a maximum acceptable difference in size, age, occupancy, and weather. The current minimum peer count permits distant matches and checks for reported multiple buildings without positively confirming a count of one in every row. We will report how many candidates remain after stricter checks, especially in rare property types.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth,height=.77\textheight,keepaspectratio]{06_feature_importance.png}
+\caption{Permutation importance within adequately evaluated property types, using the same selected general model. Whiskers show shuffle variability. Negative values indicate no stable gain under this diagnostic.}
+\end{figure}
 
-\paragraph{Test what the screen predicts in practice.} We will compare peer and regression rankings on the same eligible buildings and examine cases where they disagree. Operating schedules, equipment or permit history, and audit findings would help distinguish errors, intensive legitimate uses, and opportunities for improvement. With audit findings, we can measure the fraction of investigations that reveal actionable work among the first $K$ selections. Until those labels are available, prediction error, peer distance, coverage, and shortlist stability measure distinct aspects of the screen.
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth,height=.77\textheight,keepaspectratio]{08_interval_coverage.png}
+\caption{Constant and scaled prediction-interval coverage by property type, with 95\% Wilson intervals. The 90\% target is marginal across buildings; rare groups can have uncertain and uneven coverage.}
+\end{figure}
+\subsection{Audit screening and practical use}
+Of 1,385 primary test buildings, 1,036 have all three years. The frozen portfolio screen identifies 522 candidates; its highest decile contains 53 buildings. These counts concern held-out primary-cohort buildings only. They must not be combined with the legacy full-population peer ranking, which now identifies 2,417 candidates under its different comparison protocol.
 
-\paragraph{Compare spending plans.} For an initial portfolio experiment, we will cap the number of audits or impose a budget using documented cost assumptions. We will compare a plan that selects the largest energy gaps with one that also requires closer peers and stable ranks. For each plan we will report the number of sites, aggregate excess energy examined, and distribution across uses and neighborhoods. A later retrofit decision could weigh projected energy and emissions reductions, household bill relief, and job-years supported. That extension requires intervention costs, engineering savings estimates, household exposure, and labor inputs. An assumed community-benefit floor or workforce limit would be disclosed as a scenario choice. The preliminary evidence supports choosing sites for investigation before committing funds to improvements.
+Manager-facing cards show observed and expected annual EUI, calibrated prediction intervals, annual consumption gaps, and exact named-type comparison counts. For example, the illustrated multifamily building has 627 other three-year multifamily buildings in the held-out screening population. These are same-use reference counts, not a claim that every property is a close physical peer. An auditor should check meter boundaries, occupancy, schedules, process loads, and reporting quality before treating a large gap as an improvement opportunity.
 
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{470056846683_audit_card.png}
+\caption{Example explanation for a held-out building. The interval is calibrated on separate buildings; the estimated consumption gap is not verified savings.}
+\end{figure}
+\subsection{Earlier leave-one-type-out experiment}
+The earlier experiment removed each of 72 types from training while keeping the remaining test records fixed. It used the previous 21,178-record snapshot and earlier linear/forest candidates. Common-type exclusions produced small or mixed forest changes; even the best improvement was below 1\%. Removing a type and fitting a model within a type answer different questions. The specialist results above supersede the earlier proposal to test per-type models. These historical scores are not pooled with refreshed results, and exclusion has not been rerun for boosting.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth,height=.77\textheight,keepaspectratio]{report_fig6_type_exclusion.png}
+\caption{Historical single-type exclusion experiment on the earlier snapshot. Paired bars compare the same retained test rows with and without the omitted type in training. These values cannot be compared directly with the refreshed primary experiment.}
+\end{figure}
+\section{Conclusion and remaining work}
+The updated analysis supports an interpretable investigation screen, but not a strong claim that more complex modeling improves typical error. The selected general model is essentially tied with the property-type median on the primary held-out sample. Separately fitted type models have now been tested and do not establish a reliable overall improvement under the prespecified routing rule. We therefore retain the median as a transparent reference and treat the specialist portfolio as an evaluated alternative requiring further stability checks.
+
+The report's practical contribution is a reproducible screening process with group-separated evaluation, explicit fallback rules, uncertainty intervals, and explanations of persistent consumption gaps. Repeated grouped validation would assess selection stability. Better operating schedules, equipment information, finer weather, and independent audit findings would test whether the gaps identify actionable causes. Future budget comparisons should use verified audit yields and documented costs; no current gap is a guaranteed energy, emissions, or financial saving.
+
+\input{fairness_compas}
 \small
 \begin{thebibliography}{9}\setlength{\itemsep}{0pt}
 \bibitem{mathew} P. A. Mathew et al. (2015). Big-data for building energy performance: Lessons from assembling a very large national database of building energy use. \textit{Applied Energy}, 140. \href{https://doi.org/10.1016/j.apenergy.2014.11.042}{doi:10.1016/j.apenergy.2014.11.042}.
 \bibitem{walter} T. Walter and M. D. Sohn (2016). A regression-based approach to estimating retrofit savings using the Building Performance Database. \textit{Applied Energy}, 179. \href{https://doi.org/10.1016/j.apenergy.2016.07.087}{doi:10.1016/j.apenergy.2016.07.087}.
 \bibitem{miller} C. Miller et al. (2020). The Building Data Genome Project 2, energy meter data from the ASHRAE Great Energy Predictor III competition. \textit{Scientific Data}, 7, 368. \href{https://doi.org/10.1038/s41597-020-00712-x}{doi:10.1038/s41597-020-00712-x}.
-\bibitem{la} City of Los Angeles. \href{https://data.lacity.org/d/9yda-i4ya}{EBEWE building benchmarking disclosures}, dataset 9yda-i4ya. October 2026 project extract.
+\bibitem{la} City of Los Angeles. \href{https://data.lacity.org/d/9yda-i4ya}{EBEWE building benchmarking disclosures}, dataset 9yda-i4ya. Project extract retained with the November 2026 analysis.
 \bibitem{noaa} NOAA National Centers for Environmental Information. \href{https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily}{Global Historical Climatology Network Daily}. Station observations for 2023--2025.
 \bibitem{census} U.S. Census Bureau. \href{https://geocoding.geo.census.gov/geocoder/}{Census Geocoder}. Batch address matching service.
 \end{thebibliography}

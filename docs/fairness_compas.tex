@@ -1,15 +1,15 @@
-% Replacement for the previous fairness section; place before Team Contributions.
+% Current primary held-out cohort; included at the end of preliminary_report.tex.
 % Requires the report's existing amsmath, booktabs, and url packages.
 \section{Fairness Evaluation: A COMPAS-Inspired Framework}
 \label{sec:fairness}
 
 \paragraph{What fairness means here.}
-The COMPAS debate distinguishes differences in who receives a positive classification from differences in classification errors. ProPublica's analysis compared false-positive and false-negative rates across racial groups. Chouldechova (2017) examined the tension between predictive parity and error-rate balance when outcome prevalence differs across groups. We apply these distinctions to audit prioritization; building use and size are operational comparison groups, not substitutes for protected demographic attributes. Sources: \url{https://www.propublica.org/article/how-we-analyzed-the-compas-recidivism-algorithm} and \url{https://doi.org/10.1089/big.2016.0047}.
+The COMPAS debate distinguishes differences in who receives a positive classification from differences in classification errors. ProPublica's analysis compared false-positive and false-negative rates across racial groups. Chouldechova (2017) examined the tension between predictive parity and error-rate balance when outcome prevalence differs across groups. We apply these distinctions to audit prioritization; building use and size are operational comparison groups, not substitutes for protected demographic attributes. Sources: \href{https://www.propublica.org/article/how-we-analyzed-the-compas-recidivism-algorithm}{ProPublica\textquotesingle s COMPAS methodology} and \href{https://doi.org/10.1089/big.2016.0047}{Chouldechova (2017)}.
 
 \paragraph{Decision, outcome, and groups.}
-Let $\hat Y_i=1$ mean that building $i$ is selected for an audit. Let $Y_i=1$ mean that an independent assessment identifies an actionable energy-efficiency opportunity under a protocol defined before evaluation. The protocol must specify what qualifies as actionable and distinguish reporting errors from legitimate intensive use and feasible improvements. Let $G_i=g$ denote membership in group $g$. We can currently compare property types and floor-area quartiles. Evaluating demographic fairness would additionally require appropriate demographic data and a stated unit of analysis; neighborhood averages must not be interpreted as individual characteristics.
+Let $\hat Y_i=1$ mean that building $i$ is selected for an audit. Let $Y_i=1$ mean that an independent assessment identifies an actionable energy-efficiency opportunity under a protocol defined before evaluation. The protocol must specify what qualifies as actionable and distinguish reporting errors from legitimate intensive use and feasible improvements. Let $G_i=g$ denote membership in group $g$. The refreshed diagnostics compare property types. Floor-area stratification is an additional planned check. Evaluating demographic fairness would additionally require appropriate demographic data and a stated unit of analysis; neighborhood averages must not be interpreted as individual characteristics.
 
-For the existing peer screen, the evaluation population contains 5,025 buildings with peer comparisons in all three years, before requiring persistent positive excess. The top 239 buildings in the default candidate ranking define one budget-limited selection rule. This threshold is a scenario choice, not a validated audit threshold. Each building contributes once to the classification evaluation.
+For the refreshed primary held-out screen, the evaluation population contains 1,036 buildings with all three years, before requiring persistent positive prediction gaps. The portfolio screen identifies 522 candidates. Its highest decile, 53 buildings, defines one budget-limited selection scenario. This is a scenario choice, not a validated audit threshold. Each building contributes once to this classification evaluation. These counts are distinct from the earlier peer shortlist and are not pooled with it.
 
 \paragraph{Confusion matrices and error-rate balance.}
 Within each group, a true positive is a selected building with a verified opportunity, and a false positive is a selected building without one. A false negative is an unselected building with a verified opportunity; a true negative is an unselected building without one. Using these counts, we would report
@@ -35,16 +35,22 @@ Current files contain energy disclosures, predictions, peer comparisons, and ran
 \toprule
 Property type & Eligible & Selected & Rate (\%) \\
 \midrule
-Multifamily housing & 2,908 & 27 & 0.93 \\
-Office & 493 & 49 & 9.94 \\
-Non-refrig. warehouse & 294 & 10 & 3.40 \\
+Multifamily housing & 628 & 8 & 1.27 \\
+Office & 86 & 5 & 5.81 \\
+Non-refrig. warehouse & 55 & 0 & 0.00 \\
+Manufacturing/industrial & 41 & 8 & 19.51 \\
 \bottomrule
 \end{tabular}
-\caption{Descriptive selection rates for the existing 239-building peer shortlist. These are selection-parity diagnostics, not false-positive rates or evidence of equalized odds.}
+\caption{Descriptive selection rates for the 53-building highest-decile held-out portfolio shortlist. These are selection-parity diagnostics, not false-positive rates or evidence of equalized odds.}
 \label{tab:fairness}
 \end{table}
 
-Table~\ref{tab:fairness} provides a currently measurable comparison: $P(\hat Y=1\mid G=g)$. The overall selection rate is 4.76\%. The largest floor-area quartile supplies 161 of the 239 selections (67.4\%), consistent with prioritizing absolute excess energy. These differences identify how audit attention is distributed; without observed $Y$, they cannot determine which groups are over- or under-selected relative to actual opportunities.
+Table~\ref{tab:fairness} provides a currently measurable comparison: $P(\hat Y=1\mid G=g)$. The overall selection rate is 5.12\% (53/1,036). The group rates have substantial uncertainty: 95\% Wilson intervals are approximately 0.65--2.49\% for multifamily housing, 2.51--12.90\% for offices, 0--6.53\% for non-refrigerated warehouses, and 10.23--34.01\% for manufacturing. A zero observed count does not establish a zero underlying rate. Prioritizing absolute consumption gaps also gives floor area a role in selection. These differences describe how audit attention is distributed; without observed $Y$, they cannot establish which groups are over- or under-selected relative to actual opportunities.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth,height=.75\textheight,keepaspectratio]{07_property_type_fairness.png}
+\caption{Prediction-error and screening disparities by property type for the refreshed primary cohort. Error measures use test observations; screening rates use eligible three-year buildings. The diagnostics are operational building-use comparisons, not demographic fairness findings or verified false-positive rates.}
+\end{figure}
 
 \paragraph{Evaluation needed to complete the analysis.}
-We would obtain independent assessments from a stratified sample covering both selected and unselected buildings in each comparison group, applying the same assessment protocol and concealing ranking information where feasible. Evaluating only selected buildings could estimate shortlist yield but would not identify missed opportunities or population error rates. If sampling rates differ, population estimates must account for those probabilities. We would freeze the ranking and threshold before observing evaluation labels, report group confusion matrices with uncertainty, compare FPR, FNR, and PPV across several common budgets, and analyze rare groups separately when counts are too small for reliable conclusions. Any probability calibration model would need separate fitting and evaluation data. Until then, our result is a selection-disparity diagnostic and a specified COMPAS-style evaluation protocol, not a completed demonstration of error-rate fairness.
+We would independently assess selected and unselected buildings across groups, using one predefined outcome protocol and concealing rankings where feasible. Known sampling probabilities would support population estimates. Assessing selected buildings alone cannot identify missed opportunities. We would freeze the ranking and budget before evaluation, report group confusion matrices with uncertainty, compare several audit budgets, and disclose rare-group limitations. Probability calibration would require separate fitting and evaluation data. Until then, this is a selection-disparity diagnostic and a COMPAS-style evaluation protocol, not a demonstration of error-rate fairness.
