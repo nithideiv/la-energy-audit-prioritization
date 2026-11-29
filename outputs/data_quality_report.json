@@ -25,8 +25,10 @@
     "site_eui": 12142,
     "emissions": 12129,
     "occupancy": 11937,
+    "number_of_buildings": 11937,
     "latitude": 33715,
     "longitude": 33715,
+    "exclusion_reason": 21523,
     "usable_target": 0
   }
 }

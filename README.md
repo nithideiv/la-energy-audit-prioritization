@@ -119,6 +119,12 @@ Compare models on the grouped out-of-fold rows of `model_metrics.csv` (the held-
 
 These numbers will shift if the data change; see `report_stats.json` for the current values.
 
+### Building-type exclusion experiment
+
+Run `python scripts/12_type_exclusion_experiment.py` after the standard modeling step to test whether each property type affects predictions for other buildings. It reproduces the existing fixed 20% building-held-out results, then removes each type in turn and retrains the weather linear model, weather random forest, and property-type median baseline. All years of any building ever reporting the omitted type are removed. The original split, model settings, and retained evaluation buildings stay fixed for each paired comparison.
+
+Results are saved separately in `outputs/type_exclusion/`: `summary.csv`, `by_evaluated_type.csv`, `heldout_rows.csv`, `predictions.npz`, and `experiment.json`. The `COMPLETE` marker confirms that every type finished. Negative `delta_MAE` means retraining improved error on the same retained test rows. Comparing these errors directly with the full-population MAE would confound retraining with changes in the evaluation population. Building-bootstrap intervals describe evaluation uncertainty conditional on these fitted models; this is an exploratory single-split experiment with multiple comparisons, not an independent final test or an estimate of variability across training seeds.
+
 ## 6. Tests
 
 ```bash

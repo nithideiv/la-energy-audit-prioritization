@@ -1,0 +1,14 @@
+% Insert in First Empirical Results, after Task 1 and before Task 2.
+\subsubsection{Building-Type Exclusion Experiment}
+\label{sec:type-exclusion}
+We tested whether including a particular property type harms predictions for other buildings. Starting from the existing fixed 20\% building-held-out split (1,604 test buildings and 4,238 building-year records before exclusions), we removed each of the 72 types in turn from both training and evaluation. All years of any building ever reporting the omitted type were removed. We retrained the weather linear model and the weather random forest with their original settings and also recomputed the property-type median baseline. For each exclusion, the original model and retrained model were evaluated on exactly the same retained test records. This isolates the effect of retraining from the effect of simply dropping difficult cases from evaluation. These results use a different evaluation population from the grouped out-of-fold results above.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{report_fig6_type_exclusion.png}
+\caption{Before-and-after MAE when one building type is excluded, showing the ten most common types by modeled record count. Solid bars use the original model; hatched bars use the model retrained without the named type. Both bars in a pair are scored on the same remaining test buildings. Labels show retrained minus original MAE; negative values indicate improvement. Evaluation populations differ between rows, so comparisons of the retraining effect should use the within-row changes. Units are kBtu/ft\textsuperscript{2}/year.}
+\label{fig:type-exclusion}
+\end{figure*}
+
+Figure~\ref{fig:type-exclusion} shows little improvement from removing common types. For the random forest, removing manufacturing changes MAE from 21.025 to 21.039, despite that type's high individual prediction errors. Removing non-refrigerated warehouses worsens MAE from 24.012 to 24.589. Removing retail stores and strip malls yields small improvements of 0.110 and 0.106; paired building-bootstrap 95\% intervals for both changes include zero. Across all 72 exclusions, the largest random-forest improvement is 0.162 (about 0.7\%), after removing the rare rehabilitation/physical-therapy category with 11 modeled records. Linear regression's largest improvement is 0.106 after excluding manufacturing. The property-type median retains lower MAE than both learned models in every exclusion scenario. These are exploratory comparisons on one fixed split; the bootstrap intervals are conditional on fitted models and are not adjusted for searching across types. Small gains require confirmation on additional splits before changing the model's scope.
+

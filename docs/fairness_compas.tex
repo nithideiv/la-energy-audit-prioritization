@@ -1,0 +1,50 @@
+% Replacement for the previous fairness section; place before Team Contributions.
+% Requires the report's existing amsmath, booktabs, and url packages.
+\section{Fairness Evaluation: A COMPAS-Inspired Framework}
+\label{sec:fairness}
+
+\paragraph{What fairness means here.}
+The COMPAS debate distinguishes differences in who receives a positive classification from differences in classification errors. ProPublica's analysis compared false-positive and false-negative rates across racial groups. Chouldechova (2017) examined the tension between predictive parity and error-rate balance when outcome prevalence differs across groups. We apply these distinctions to audit prioritization; building use and size are operational comparison groups, not substitutes for protected demographic attributes. Sources: \url{https://www.propublica.org/article/how-we-analyzed-the-compas-recidivism-algorithm} and \url{https://doi.org/10.1089/big.2016.0047}.
+
+\paragraph{Decision, outcome, and groups.}
+Let $\hat Y_i=1$ mean that building $i$ is selected for an audit. Let $Y_i=1$ mean that an independent assessment identifies an actionable energy-efficiency opportunity under a protocol defined before evaluation. The protocol must specify what qualifies as actionable and distinguish reporting errors from legitimate intensive use and feasible improvements. Let $G_i=g$ denote membership in group $g$. We can currently compare property types and floor-area quartiles. Evaluating demographic fairness would additionally require appropriate demographic data and a stated unit of analysis; neighborhood averages must not be interpreted as individual characteristics.
+
+For the existing peer screen, the evaluation population contains 5,025 buildings with peer comparisons in all three years, before requiring persistent positive excess. The top 239 buildings in the default candidate ranking define one budget-limited selection rule. This threshold is a scenario choice, not a validated audit threshold. Each building contributes once to the classification evaluation.
+
+\paragraph{Confusion matrices and error-rate balance.}
+Within each group, a true positive is a selected building with a verified opportunity, and a false positive is a selected building without one. A false negative is an unselected building with a verified opportunity; a true negative is an unselected building without one. Using these counts, we would report
+\[
+\mathrm{FPR}_g=\frac{FP_g}{FP_g+TN_g},\qquad
+\mathrm{FNR}_g=\frac{FN_g}{FN_g+TP_g}.
+\]
+A high false-positive rate means unnecessary audit attention among buildings without an actionable opportunity. A high false-negative rate means missed opportunities among buildings that have one. Equalized odds requires both rates to be equal across groups; equal opportunity requires equal true-positive rates, equivalently equal false-negative rates. We would report group denominators and confidence intervals, absolute differences between group rates, and sensitivity to the audit budget rather than declaring fairness from a single cutoff. A zero denominator makes a rate undefined.
+
+\paragraph{Predictive parity and calibration.}
+Predictive parity compares the proportion of selected buildings with verified opportunities:
+\[
+\mathrm{PPV}_g=\frac{TP_g}{TP_g+FP_g}.
+\]
+Equal PPV means the shortlist has the same verified-opportunity yield across groups. It does not imply equal false-positive or false-negative rates. With differing outcome prevalence, predictive parity and equalized odds generally cannot both hold for an imperfect, nondegenerate classifier. This is the central tradeoff highlighted by Chouldechova; the choice of criterion must reflect the relative costs of unnecessary audits and missed opportunities. Calibration is a separate score-level criterion: among buildings assigned probability $p$, the observed opportunity rate should be approximately $p$ within each group. Our excess-energy scores and actual-to-peer ratios are not probabilities, so they cannot be assessed as calibrated risk probabilities without an independently trained and validated probability model. Regression MAE and mean residuals do not establish this calibration.
+
+\paragraph{What can be evaluated now.}
+Current files contain energy disclosures, predictions, peer comparisons, and rankings, but no independent labels for actionable opportunities. Consequently, actual-audit FPR, FNR, PPV, and opportunity-probability calibration are not estimable from these files. Defining $Y$ using the same peer-excess rule that generates the ranking would create a circular evaluation. Using agreement with a different model as the outcome would measure agreement with that proxy, not verified audit value.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Property type & Eligible & Selected & Rate (\%) \\
+\midrule
+Multifamily housing & 2,908 & 27 & 0.93 \\
+Office & 493 & 49 & 9.94 \\
+Non-refrig. warehouse & 294 & 10 & 3.40 \\
+\bottomrule
+\end{tabular}
+\caption{Descriptive selection rates for the existing 239-building peer shortlist. These are selection-parity diagnostics, not false-positive rates or evidence of equalized odds.}
+\label{tab:fairness}
+\end{table}
+
+Table~\ref{tab:fairness} provides a currently measurable comparison: $P(\hat Y=1\mid G=g)$. The overall selection rate is 4.76\%. The largest floor-area quartile supplies 161 of the 239 selections (67.4\%), consistent with prioritizing absolute excess energy. These differences identify how audit attention is distributed; without observed $Y$, they cannot determine which groups are over- or under-selected relative to actual opportunities.
+
+\paragraph{Evaluation needed to complete the analysis.}
+We would obtain independent assessments from a stratified sample covering both selected and unselected buildings in each comparison group, applying the same assessment protocol and concealing ranking information where feasible. Evaluating only selected buildings could estimate shortlist yield but would not identify missed opportunities or population error rates. If sampling rates differ, population estimates must account for those probabilities. We would freeze the ranking and threshold before observing evaluation labels, report group confusion matrices with uncertainty, compare FPR, FNR, and PPV across several common budgets, and analyze rare groups separately when counts are too small for reliable conclusions. Any probability calibration model would need separate fitting and evaluation data. Until then, our result is a selection-disparity diagnostic and a specified COMPAS-style evaluation protocol, not a completed demonstration of error-rate fairness.

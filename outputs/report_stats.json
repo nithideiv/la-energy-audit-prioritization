@@ -15,7 +15,7 @@
   },
   "variable_summary": {
     "site_eui": {
-      "mean": 45.65387666446312,
+      "mean": 45.65387666446313,
       "std": 65.42036127531352,
       "median": 35.1,
       "p95": 119.2,
@@ -47,8 +47,8 @@
       "min": 0.0
     },
     "station_distance_miles": {
-      "mean": 5.911468727373235,
-      "std": 3.5810081169203194,
+      "mean": 5.911468727373234,
+      "std": 3.5810081169203185,
       "median": 5.291360633391906,
       "p95": 13.593589863109829,
       "max": 17.056582699739778,
@@ -131,61 +131,61 @@
   },
   "weather_effect_bootstrap": {
     "random_forest": {
-      "mae_diff": -0.015578296052648022,
-      "ci95_low": -0.06970901589623824,
-      "ci95_high": 0.04724395299108728
+      "mae_diff": -0.01738455229513773,
+      "ci95_low": -0.07187250363378593,
+      "ci95_high": 0.04401129426521799
     },
     "linear": {
-      "mae_diff": -0.003671726630709168,
-      "ci95_low": -0.02138229607146622,
-      "ci95_high": 0.014919549496467876
+      "mae_diff": -0.0042933271549233,
+      "ci95_low": -0.021958138591132943,
+      "ci95_high": 0.014130828164790353
     },
     "n_bootstrap": 1000
   },
   "occupancy_effect_bootstrap": {
     "random_forest": {
-      "mae_diff": -0.05958586168062297,
-      "ci95_low": -0.2418057848247674,
-      "ci95_high": 0.13491947344867966
+      "mae_diff": -0.058584645502697166,
+      "ci95_low": -0.2379850427207357,
+      "ci95_high": 0.13045113797957844
     },
     "linear": {
-      "mae_diff": -0.025119684980820366,
-      "ci95_low": -0.070740608580722,
-      "ci95_high": 0.02049649220571582
+      "mae_diff": -0.02461207335523953,
+      "ci95_low": -0.07028669421076886,
+      "ci95_high": 0.02090185869308838
     },
     "n_bootstrap": 1000
   },
   "residuals": {
-    "mean": -0.42355837762239384,
-    "median": -2.4075542526917406,
-    "share_positive": 0.4272358107470016
+    "mean": -0.42347027381845287,
+    "median": -2.417591936304427,
+    "share_positive": 0.42733024837095096
   },
   "median_residual_by_type": {
-    "Multifamily Housing": -0.12411040533540074,
+    "Multifamily Housing": -0.1193951206745254,
     "Office": -4.892627709164458,
     "Non-Refrigerated Warehouse": -5.663578725441214,
-    "Manufacturing/Industrial Plant": -27.705186836774345,
-    "Distribution Center": -7.127824476449483,
+    "Manufacturing/Industrial Plant": -27.1596582852333,
+    "Distribution Center": -7.14826260221261,
     "Retail Store": -13.65106455165205,
-    "Self-Storage Facility": -1.6002295255670265,
-    "Strip Mall": -16.71768812853815
+    "Self-Storage Facility": -1.5881459230584238,
+    "Strip Mall": -16.65935180513931
   },
   "residual_persistence": {
     "three_year_buildings": 5865,
     "pearson": {
       "2023": {
         "2023": 1.0,
-        "2024": 0.7718,
+        "2024": 0.7717,
         "2025": 0.8104
       },
       "2024": {
-        "2023": 0.7718,
+        "2023": 0.7717,
         "2024": 1.0,
-        "2025": 0.8416
+        "2025": 0.8417
       },
       "2025": {
         "2023": 0.8104,
-        "2024": 0.8416,
+        "2024": 0.8417,
         "2025": 1.0
       }
     },
@@ -193,7 +193,7 @@
       "2023": {
         "2023": 1.0,
         "2024": 0.8492,
-        "2025": 0.7955
+        "2025": 0.7954
       },
       "2024": {
         "2023": 0.8492,
@@ -201,31 +201,31 @@
         "2025": 0.8876
       },
       "2025": {
-        "2023": 0.7955,
+        "2023": 0.7954,
         "2024": 0.8876,
         "2025": 1.0
       }
     },
-    "share_same_sign_all_years": 0.8008525149190111
+    "share_same_sign_all_years": 0.8003410059676044
   },
   "positive_years_distribution": {
-    "0": 2714,
+    "0": 2713,
     "1": 595,
-    "2": 573,
-    "3": 1983
+    "2": 576,
+    "3": 1981
   },
   "ranking": {
-    "eligible": 2556,
-    "eligible_share_of_three_year": 0.4358056265984655,
+    "eligible": 2557,
+    "eligible_share_of_three_year": 0.43597612958226767,
     "top_decile_size": 256,
-    "top100_excess_share": 0.555520074975962,
-    "top_decile_excess_share": 0.7331138606493307,
-    "eligible_negative_mean_excess": 141,
+    "top100_excess_share": 0.5555834136681544,
+    "top_decile_excess_share": 0.7330702298219881,
+    "eligible_negative_mean_excess": 140,
     "flagged_total": 61,
     "flagged_in_top_decile": 51,
     "median_floor_area_top_decile": 102564.5,
-    "median_floor_area_eligible": 38487.0,
-    "multifamily_share_eligible": 0.6349765258215962,
+    "median_floor_area_eligible": 38499.0,
+    "multifamily_share_eligible": 0.6347281971059836,
     "multifamily_share_modeled_rows": 0.5305977901595996,
     "top10": [
       {
@@ -253,9 +253,9 @@
         "property_type": "Museum",
         "floor_area": 1215400.0,
         "mean_actual_site_eui": 164.96666666666667,
-        "mean_predicted_site_eui": 48.438857843391155,
-        "mean_annual_excess_kbtu": 141627898.84380907,
-        "actual_to_predicted_ratio": 3.40566797012482,
+        "mean_predicted_site_eui": 48.43885784339114,
+        "mean_annual_excess_kbtu": 141627898.8438091,
+        "actual_to_predicted_ratio": 3.405667970124821,
         "check_data_first": false
       },
       {
@@ -263,9 +263,9 @@
         "property_type": "Refrigerated Warehouse",
         "floor_area": 129469.0,
         "mean_actual_site_eui": 909.0333333333332,
-        "mean_predicted_site_eui": 43.499516442199784,
-        "mean_annual_excess_kbtu": 112059797.73907816,
-        "actual_to_predicted_ratio": 20.89755031050095,
+        "mean_predicted_site_eui": 43.50546088664422,
+        "mean_annual_excess_kbtu": 112059028.1178004,
+        "actual_to_predicted_ratio": 20.894694937306095,
         "check_data_first": true
       },
       {
@@ -283,9 +283,9 @@
         "property_type": "Manufacturing/Industrial Plant",
         "floor_area": 200003.0,
         "mean_actual_site_eui": 391.93333333333334,
-        "mean_predicted_site_eui": 44.90282484768318,
-        "mean_annual_excess_kbtu": 69407142.7886555,
-        "actual_to_predicted_ratio": 8.728478323197425,
+        "mean_predicted_site_eui": 44.87784795173962,
+        "mean_annual_excess_kbtu": 69412138.24277489,
+        "actual_to_predicted_ratio": 8.73333618302748,
         "check_data_first": true
       },
       {
@@ -323,13 +323,172 @@
         "property_type": "Office",
         "floor_area": 1699782.0,
         "mean_actual_site_eui": 66.56666666666666,
-        "mean_predicted_site_eui": 36.910933678050355,
-        "mean_annual_excess_kbtu": 50408281.13085621,
-        "actual_to_predicted_ratio": 1.8034403368737195,
+        "mean_predicted_site_eui": 36.91093367805035,
+        "mean_annual_excess_kbtu": 50408281.130856216,
+        "actual_to_predicted_ratio": 1.80344033687372,
         "check_data_first": false
       }
     ]
   },
+  "peer_comparison": {
+    "compared_building_years": 18235,
+    "ranked_buildings": 2390,
+    "peer_neighbors_minimum": 8,
+    "positive_mean_excess_required": true,
+    "check_data_first": 91,
+    "top10": [
+      {
+        "peer_priority_rank": 1,
+        "property_type": "Refrigerated Warehouse",
+        "floor_area": 129469.0,
+        "mean_actual_site_eui": 909.0333333333332,
+        "mean_peer_median_site_eui": 55.46666666666667,
+        "mean_peer_excess_kbtu": 110510422.76666664,
+        "mean_actual_to_peer_median_ratio": 16.392250952328087,
+        "check_data_first": true
+      },
+      {
+        "peer_priority_rank": 2,
+        "property_type": "Parking",
+        "floor_area": 228318.0,
+        "mean_actual_site_eui": 342.43333333333334,
+        "mean_peer_median_site_eui": 4.666666666666667,
+        "mean_peer_excess_kbtu": 77118209.80000001,
+        "mean_actual_to_peer_median_ratio": 73.83069363041177,
+        "check_data_first": true
+      },
+      {
+        "peer_priority_rank": 3,
+        "property_type": "Distribution Center",
+        "floor_area": 378000.0,
+        "mean_actual_site_eui": 180.8,
+        "mean_peer_median_site_eui": 10.2,
+        "mean_peer_excess_kbtu": 64486800.0,
+        "mean_actual_to_peer_median_ratio": 17.83661321410191,
+        "check_data_first": true
+      },
+      {
+        "peer_priority_rank": 4,
+        "property_type": "Office",
+        "floor_area": 1699782.0,
+        "mean_actual_site_eui": 66.56666666666666,
+        "mean_peer_median_site_eui": 32.333333333333336,
+        "mean_peer_excess_kbtu": 58189203.79999999,
+        "mean_actual_to_peer_median_ratio": 2.068913430615558,
+        "check_data_first": false
+      },
+      {
+        "peer_priority_rank": 5,
+        "property_type": "Manufacturing/Industrial Plant",
+        "floor_area": 200003.0,
+        "mean_actual_site_eui": 391.93333333333334,
+        "mean_peer_median_site_eui": 119.91666666666669,
+        "mean_peer_excess_kbtu": 54404149.38333333,
+        "mean_actual_to_peer_median_ratio": 3.282111756451107,
+        "check_data_first": false
+      },
+      {
+        "peer_priority_rank": 6,
+        "property_type": "Office",
+        "floor_area": 890000.0,
+        "mean_actual_site_eui": 100.66666666666669,
+        "mean_peer_median_site_eui": 39.56666666666667,
+        "mean_peer_excess_kbtu": 54379000.0,
+        "mean_actual_to_peer_median_ratio": 2.5474109996441014,
+        "check_data_first": false
+      },
+      {
+        "peer_priority_rank": 7,
+        "property_type": "Manufacturing/Industrial Plant",
+        "floor_area": 58824.0,
+        "mean_actual_site_eui": 883.3666666666667,
+        "mean_peer_median_site_eui": 7.333333333333333,
+        "mean_peer_excess_kbtu": 51531784.8,
+        "mean_actual_to_peer_median_ratio": 133.60289001122334,
+        "check_data_first": true
+      },
+      {
+        "peer_priority_rank": 8,
+        "property_type": "Parking",
+        "floor_area": 351386.0,
+        "mean_actual_site_eui": 144.70000000000002,
+        "mean_peer_median_site_eui": 4.1499999999999995,
+        "mean_peer_excess_kbtu": 49387302.3,
+        "mean_actual_to_peer_median_ratio": 34.899761676342,
+        "check_data_first": true
+      },
+      {
+        "peer_priority_rank": 9,
+        "property_type": "Office",
+        "floor_area": 380653.0,
+        "mean_actual_site_eui": 151.66666666666666,
+        "mean_peer_median_site_eui": 23.583333333333332,
+        "mean_peer_excess_kbtu": 48755305.083333336,
+        "mean_actual_to_peer_median_ratio": 7.18063253863274,
+        "check_data_first": true
+      },
+      {
+        "peer_priority_rank": 10,
+        "property_type": "Office",
+        "floor_area": 862638.0,
+        "mean_actual_site_eui": 90.06666666666666,
+        "mean_peer_median_site_eui": 37.733333333333334,
+        "mean_peer_excess_kbtu": 45144722.0,
+        "mean_actual_to_peer_median_ratio": 2.394124348405953,
+        "check_data_first": false
+      }
+    ]
+  },
+  "peer_sensitivity": [
+    {
+      "row_type": "ranking",
+      "peer_neighbors": 8,
+      "candidate_buildings": 2394.0,
+      "top_decile_size": 240.0,
+      "comparison_peer_neighbors": NaN,
+      "top_decile_jaccard": NaN
+    },
+    {
+      "row_type": "ranking",
+      "peer_neighbors": 10,
+      "candidate_buildings": 2390.0,
+      "top_decile_size": 239.0,
+      "comparison_peer_neighbors": NaN,
+      "top_decile_jaccard": NaN
+    },
+    {
+      "row_type": "ranking",
+      "peer_neighbors": 15,
+      "candidate_buildings": 2408.0,
+      "top_decile_size": 241.0,
+      "comparison_peer_neighbors": NaN,
+      "top_decile_jaccard": NaN
+    },
+    {
+      "row_type": "top_decile_overlap",
+      "peer_neighbors": 8,
+      "candidate_buildings": NaN,
+      "top_decile_size": NaN,
+      "comparison_peer_neighbors": 10.0,
+      "top_decile_jaccard": 0.8932806324110671
+    },
+    {
+      "row_type": "top_decile_overlap",
+      "peer_neighbors": 8,
+      "candidate_buildings": NaN,
+      "top_decile_size": NaN,
+      "comparison_peer_neighbors": 15.0,
+      "top_decile_jaccard": 0.8082706766917294
+    },
+    {
+      "row_type": "top_decile_overlap",
+      "peer_neighbors": 10,
+      "candidate_buildings": NaN,
+      "top_decile_size": NaN,
+      "comparison_peer_neighbors": 15.0,
+      "top_decile_jaccard": 0.8604651162790697
+    }
+  ],
   "model_metrics": [
     {
       "model": "property_type_median",
@@ -341,100 +500,100 @@
     {
       "model": "rf_weather_occ",
       "scope": "fixed_20pct_heldout_buildings",
-      "MAE": 23.776468531045097,
-      "RMSE": 52.736543559876694,
-      "R2": 0.0662044741010871
-    },
-    {
-      "model": "rf_weather",
-      "scope": "fixed_20pct_heldout_buildings",
-      "MAE": 23.894045910360855,
-      "RMSE": 51.25834599705403,
-      "R2": 0.1178191191025196
+      "MAE": 23.7771538861,
+      "RMSE": 52.741198054352985,
+      "R2": 0.0660396344044829
     },
     {
       "model": "rf_building",
       "scope": "fixed_20pct_heldout_buildings",
-      "MAE": 23.894810373798528,
-      "RMSE": 51.294486747449106,
-      "R2": 0.116574681024446
+      "MAE": 23.893127376498303,
+      "RMSE": 51.29125268153432,
+      "R2": 0.1166860756723414
+    },
+    {
+      "model": "rf_weather",
+      "scope": "fixed_20pct_heldout_buildings",
+      "MAE": 23.89456413587016,
+      "RMSE": 51.25773850043068,
+      "R2": 0.1178400295989515
     },
     {
       "model": "linear_weather_occ",
       "scope": "fixed_20pct_heldout_buildings",
-      "MAE": 24.37450903427207,
-      "RMSE": 50.704556392523614,
-      "R2": 0.1367781202601424
+      "MAE": 24.375897878749026,
+      "RMSE": 50.7055265697173,
+      "R2": 0.136745086298206
     },
     {
       "model": "linear_weather",
       "scope": "fixed_20pct_heldout_buildings",
-      "MAE": 24.456678494873195,
-      "RMSE": 50.80842928174836,
-      "R2": 0.1332377207030175
+      "MAE": 24.45891319718691,
+      "RMSE": 50.80983279752311,
+      "R2": 0.1331898337145215
     },
     {
       "model": "linear_building",
       "scope": "fixed_20pct_heldout_buildings",
-      "MAE": 24.46695679184274,
-      "RMSE": 50.82119590857674,
-      "R2": 0.1328020835083683
+      "MAE": 24.466947350421943,
+      "RMSE": 50.82117667695271,
+      "R2": 0.1328027398337788
     },
     {
       "model": "linear_weather_occ",
       "scope": "grouped_oof_all_buildings",
-      "MAE": 24.58914987541405,
-      "RMSE": 60.58148116693635,
-      "R2": 0.1424204708894277
+      "MAE": 24.58907022333306,
+      "RMSE": 60.58187956432026,
+      "R2": 0.1424091915823618
     },
     {
       "model": "linear_weather",
       "scope": "grouped_oof_all_buildings",
-      "MAE": 24.614269560394867,
-      "RMSE": 60.59077099821242,
-      "R2": 0.1421574406759858
+      "MAE": 24.613682296688303,
+      "RMSE": 60.59043866891471,
+      "R2": 0.1421668508692799
     },
     {
       "model": "linear_building",
       "scope": "grouped_oof_all_buildings",
-      "MAE": 24.617941287025577,
-      "RMSE": 60.58483898766988,
-      "R2": 0.1423254029554292
+      "MAE": 24.617975623843225,
+      "RMSE": 60.58500765958397,
+      "R2": 0.1423206273112337
     },
     {
       "model": "rf_weather_occ",
       "scope": "grouped_oof_all_buildings",
-      "MAE": 24.71431571167949,
-      "RMSE": 63.585709946455474,
-      "R2": 0.0552570051630938
+      "MAE": 24.71412340714533,
+      "RMSE": 63.5779162344491,
+      "R2": 0.0554885856104151
     },
     {
       "model": "rf_weather",
       "scope": "grouped_oof_all_buildings",
-      "MAE": 24.77390157336011,
-      "RMSE": 63.01964068573261,
-      "R2": 0.0720032047688473
+      "MAE": 24.772708052648024,
+      "RMSE": 63.018155538049214,
+      "R2": 0.0720469433886129
     },
     {
       "model": "rf_building",
       "scope": "grouped_oof_all_buildings",
-      "MAE": 24.789479869412755,
-      "RMSE": 62.97989623321042,
-      "R2": 0.0731733508945905
+      "MAE": 24.79009260494316,
+      "RMSE": 62.98363865137273,
+      "R2": 0.0730631990477985
     },
     {
       "model": "overall_median",
       "scope": "grouped_oof_all_buildings",
       "MAE": 26.114770044385683,
-      "RMSE": 66.2586314339031,
-      "R2": -0.0258398216272444
+      "RMSE": 66.25863143390312,
+      "R2": -0.0258398216272446
     }
   ],
   "ranking_stability": [
     {
       "model_a": "linear_building",
       "model_b": "linear_weather",
-      "top_decile_jaccard": 0.9912663755458516
+      "top_decile_jaccard": 0.9956140350877192
     },
     {
       "model_a": "linear_building",
@@ -459,22 +618,22 @@
     {
       "model_a": "linear_weather",
       "model_b": "rf_building",
-      "top_decile_jaccard": 0.6724137931034483
+      "top_decile_jaccard": 0.6689655172413793
     },
     {
       "model_a": "linear_weather",
       "model_b": "rf_weather",
-      "top_decile_jaccard": 0.6747404844290658
+      "top_decile_jaccard": 0.671280276816609
     },
     {
       "model_a": "linear_weather",
       "model_b": "linear_weather_occ",
-      "top_decile_jaccard": 0.9699570815450644
+      "top_decile_jaccard": 0.9741379310344828
     },
     {
       "model_a": "linear_weather",
       "model_b": "rf_weather_occ",
-      "top_decile_jaccard": 0.6829268292682927
+      "top_decile_jaccard": 0.6794425087108014
     },
     {
       "model_a": "rf_building",
@@ -510,37 +669,37 @@
   "cluster_selection": [
     {
       "k": 2,
-      "inertia": 127084.59937623932,
+      "inertia": 127084.59937623938,
       "silhouette": 0.2859587015235809
     },
     {
       "k": 3,
-      "inertia": 108359.01217114608,
+      "inertia": 108359.01217114604,
       "silhouette": 0.3004031544962021
     },
     {
       "k": 4,
-      "inertia": 90051.41725916142,
-      "silhouette": 0.3334467720064519
+      "inertia": 90051.41725916149,
+      "silhouette": 0.333446772006452
     },
     {
       "k": 5,
-      "inertia": 80017.41000340911,
+      "inertia": 80017.41000340908,
       "silhouette": 0.3403983766993985
     },
     {
       "k": 6,
-      "inertia": 70217.85542234681,
+      "inertia": 70217.85542234677,
       "silhouette": 0.3187444275392349
     },
     {
       "k": 7,
-      "inertia": 63606.270171379314,
-      "silhouette": 0.3222735225847497
+      "inertia": 63606.27017137932,
+      "silhouette": 0.3222735225847496
     },
     {
       "k": 8,
-      "inertia": 57916.30625360587,
+      "inertia": 57916.3062536059,
       "silhouette": 0.29050634383089
     }
   ],
@@ -618,8 +777,10 @@
       "site_eui": 12142,
       "emissions": 12129,
       "occupancy": 11937,
+      "number_of_buildings": 11937,
       "latitude": 33715,
       "longitude": 33715,
+      "exclusion_reason": 21523,
       "usable_target": 0
     }
   },
@@ -627,7 +788,8 @@
     "building_year_rows": 21523,
     "geocoded_rows": 21199,
     "weather_joined_rows": 21199,
-    "median_station_distance_miles": 5.291112941074684
+    "median_station_distance_miles": 5.291112941074684,
+    "buildings_needing_data_review": 976
   },
   "geocoding_report": {
     "latest_batch_submitted": 139,
