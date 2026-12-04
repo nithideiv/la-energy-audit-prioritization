@@ -5,7 +5,7 @@
 1. Introduction and related work: audit prioritization, benchmark choice, interpretation of consumption gaps.
 2. Refreshed data: 33,710 in-scope disclosures; 21,617 usable records; exclusions by year and compliance status; weather join and review cap.
 3. Methods: three prespecified cohorts; building-disjoint training, validation, calibration, and test roles; median, ridge, forest, and absolute-error boosting candidates; validation-only specialist routing.
-4. Primary results: 3,680 test records from 1,385 buildings; general MAE 19.708, median 19.794, portfolio 19.713; both paired primary comparison intervals include zero.
+4. Primary results: 3,684 test records from 1,398 buildings; general MAE 17.329, median 20.477, portfolio 17.359. The general model beats the property-type median (paired interval excludes zero); the portfolio does not beat the general model (interval includes zero). Report the feature-set comparison with and without water (old 19.859, without water 19.535, with water 17.329) and state that weather itself adds almost nothing. Numbers come from `docs/final_results.md`.
 5. Type-specific errors, feature importance, prediction intervals, and held-out building cards. Distinguish marginal coverage from within-type coverage and prediction intervals from savings estimates.
 6. Historical leave-one-type-out experiment: earlier 21,178-record snapshot and older candidate set; keep separate from refreshed scores.
 7. Conclusion: specialist models are now tested, with no established overall gain. Retain transparent benchmarks and validate screening value using independent audit outcomes.

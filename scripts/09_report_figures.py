@@ -53,6 +53,9 @@ def load():
     if "actual_to_predicted_ratio" not in r:  # rankings made before the review flag existed
         r["actual_to_predicted_ratio"] = r["mean_actual_site_eui"] / r["mean_predicted_site_eui"]
         r["check_data_first"] = r["actual_to_predicted_ratio"] > 5
+    if "rank_excluding_flagged" not in r:  # rankings made before this column existed
+        keep = ~r["check_data_first"]
+        r["rank_excluding_flagged"] = keep.cumsum().where(keep).astype("Int64")
     metrics = pd.read_csv(OUT / "model_metrics.csv")
     return o, r, metrics
 
@@ -135,7 +138,11 @@ def compute_stats(o, r, metrics, cfg):
         "multifamily_share_modeled_rows": float((o["property_type"] == "Multifamily Housing").mean()),
         "top10": r.head(10)[["priority_rank", "property_type", "floor_area", "mean_actual_site_eui",
                              "mean_predicted_site_eui", "mean_annual_excess_kbtu",
-                             "actual_to_predicted_ratio", "check_data_first"]].to_dict("records")}
+                             "actual_to_predicted_ratio", "check_data_first"]].to_dict("records"),
+        # Same columns, skipping rows flagged for data review (priority_rank keeps the original position).
+        "top10_excluding_flagged": r[~r["check_data_first"]].head(10)[
+            ["priority_rank", "rank_excluding_flagged", "property_type", "floor_area", "mean_actual_site_eui",
+             "mean_predicted_site_eui", "mean_annual_excess_kbtu", "actual_to_predicted_ratio"]].to_dict("records")}
 
     peer = pd.read_csv(OUT / "audit_peer_ranking.csv")
     annual_peer = pd.read_csv(OUT / "peer_comparisons_annual.csv")
@@ -211,13 +218,18 @@ def fig2(o):
 
 
 def fig3(metrics):
-    order = ["overall_median", "property_type_median", "linear_building", "linear_weather", "rf_building", "rf_weather"]
+    order = ["overall_median", "property_type_median", "linear_building", "linear_weather", "rf_building", "rf_weather",
+             "hgb_weather", "hgb_full"]
     names = {"overall_median": "Overall median", "property_type_median": "Property-type median",
              "linear_building": "Linear, building only", "linear_weather": "Linear + weather",
-             "rf_building": "Random forest, building only", "rf_weather": "Random forest + weather"}
-    oof = metrics[metrics["scope"] == "grouped_oof_all_buildings"].set_index("model").loc[order]
+             "rf_building": "Random forest, building only", "rf_weather": "Random forest + weather",
+             "hgb_weather": "Boosting, old features (no water)",
+             "hgb_full": "Boosting, engineered features (incl. water)"}
+    oof_all = metrics[metrics["scope"] == "grouped_oof_all_buildings"].set_index("model")
+    order = [m for m in order if m in oof_all.index]  # older metrics files lack the boosting rows
+    oof = oof_all.loc[order]
     ho = metrics[metrics["scope"] == "fixed_20pct_heldout_buildings"].set_index("model")
-    fig, ax = plt.subplots(figsize=(7.6, 3.8))
+    fig, ax = plt.subplots(figsize=(7.6, 1.0 + .45 * len(order)))
     y = np.arange(len(order))[::-1].astype(float)
     h = .34
     best = oof["MAE"].idxmin()
@@ -230,7 +242,7 @@ def fig3(metrics):
             ax.text(ho.loc[m, "MAE"] + .3, yi - h / 2, f"{ho.loc[m, 'MAE']:.1f}", va="center", fontsize=8, color="#444")
     ax.set_yticks(y); ax.set_yticklabels([names[m] for m in order]); ax.set_xlim(0, oof["MAE"].max() * 1.15)
     ax.set_xlabel("Mean absolute error (kBtu/ft²)")
-    ax.set_title(f"Original candidate set · lowest OOF MAE: {names[best]}", loc="left")
+    ax.set_title(f"Lowest out-of-fold MAE: {names[best]}", loc="left")
     ax.legend(handles=[Patch(color=BLUE, label="Grouped 5-fold out-of-fold, all buildings"),
                        Patch(color=BLUE, alpha=.45, label="Fixed 20% held-out buildings")],
               loc="upper center", bbox_to_anchor=(.45, -.2), ncol=2, frameon=False, fontsize=8)
@@ -249,7 +261,8 @@ def fig4(o, r):
     ax[0].plot(lim, lim, color=ORANGE, lw=1); ax[0].set_xlim(lim); ax[0].set_ylim(lim)
     ax[0].axhline(0, color="#999", lw=.6); ax[0].axvline(0, color="#999", lw=.6)
     ax[0].set_xlabel(f"{a} residual (kBtu/ft², symlog)"); ax[0].set_ylabel(f"{b} residual (kBtu/ft², symlog)")
-    ax[0].set_title(f"Residuals repeat across years (r = {w.corr().loc[a, b]:.2f})")
+    rho = w.corr(method="spearman").loc[a, b]
+    ax[0].set_title(f"Residuals repeat across years (r = {w.corr().loc[a, b]:.2f}, Spearman = {rho:.2f})")
     npos = o[o["building_id"].isin(w.index)].groupby("building_id")["res"].apply(lambda x: int((x > 0).sum()))
     npos = npos.value_counts().reindex(range(len(years) + 1), fill_value=0).sort_index()
     need = 2

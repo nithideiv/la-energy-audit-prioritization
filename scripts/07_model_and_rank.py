@@ -133,6 +133,10 @@ def main():
     eligible["actual_to_predicted_ratio"] = eligible["mean_actual_site_eui"] / eligible["mean_predicted_site_eui"]
     eligible["check_data_first"] = eligible["actual_to_predicted_ratio"] > 5
     eligible.insert(0, "priority_rank", range(1, len(eligible) + 1))
+    # Rank among buildings that are not flagged for data review (blank for flagged rows). priority_rank is
+    # unchanged; use this column for any shortlist shown to a reader, since flagged rows are often reporting errors.
+    keep = ~eligible["check_data_first"]
+    eligible["rank_excluding_flagged"] = keep.cumsum().where(keep).astype("Int64")
     eligible.to_csv(ROOT / "outputs/audit_priority_ranking.csv", index=False)
     top_sets = {}
     for name in [*specs, *block_specs]:
