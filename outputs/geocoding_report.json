@@ -1,7 +1,7 @@
 {
-  "latest_batch_submitted": 123,
-  "latest_batch_matched": 0,
-  "cumulative_matched": 8035,
-  "total_buildings": 8158,
-  "cumulative_match_rate": 0.9849227751899976
+  "latest_batch_submitted": 133,
+  "latest_batch_matched": 11,
+  "cumulative_matched": 8046,
+  "total_buildings": 8168,
+  "cumulative_match_rate": 0.9850636630754163
 }

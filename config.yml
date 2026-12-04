@@ -31,3 +31,9 @@ property_type_analysis:
   min_report_test_buildings: 20
   min_validation_gain_fraction: 0.05
   forest_trees: 200
+  # Feature blocks the models use (defined in src/features.py). Remove "water" to leave the water-use
+  # predictors out; see README, "Feature blocks and the water caveat". Other optional blocks tested and
+  # not adopted: composition, geography, vintage, ownership, location_codes.
+  feature_blocks: [base, weather, water, type_group, filer]
+  # Reshuffled 5-fold repeats in scripts/14_feature_ablation.py.
+  ablation_repeats: 5

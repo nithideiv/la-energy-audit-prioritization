@@ -14,16 +14,30 @@ from sklearn.model_selection import GroupShuffleSplit
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-NUMERIC = ["log_floor_area", "building_age", "latitude", "longitude", "year",
-           "mean_temp_f", "total_prcp_mm", "hdd65", "cdd65", "hot_days_90f", "occupancy"]
-FEATURES = NUMERIC + ["property_type"]
+from features import DEFAULT_BLOCKS, HIGH_CARDINALITY, columns_for
+
+NUMERIC, CATEGORICAL = columns_for(DEFAULT_BLOCKS)
+FEATURES = NUMERIC + CATEGORICAL
 MODEL_NAMES = ["property_type_median", "ridge", "random_forest", "absolute_boosting"]
 LABELS = {"property_type_median": "Property-type median", "ridge": "Ridge regression",
           "random_forest": "Random forest", "absolute_boosting": "MAE gradient boosting"}
-BLOCKS = {"Floor area (log)": ["log_floor_area"], "Building age": ["building_age"],
-          "Location": ["latitude", "longitude"], "Reporting year": ["year"],
+# Permutation-importance blocks. Property type is shuffled together with its coarse group, and age with its
+# vintage flags, so shuffling a block removes that information from every column derived from it. Ratio
+# features sit with the block they are named for: water intensity is in "Water use", so the floor-area
+# importance below is floor area's information beyond water intensity, not its total effect.
+_ALL_BLOCKS = {"Floor area (log)": ["log_floor_area"],
+          "Building age": ["building_age", "pre_code_1978", "year_built_missing", "vintage_era"],
+          "Location": ["latitude", "longitude", "dist_downtown_mi", "station_distance_miles", "station_id"],
+          "Reporting year": ["year"],
           "Annual weather": ["mean_temp_f", "total_prcp_mm", "hdd65", "cdd65", "hot_days_90f"],
-          "Occupancy": ["occupancy"], "Property type": ["property_type"]}
+          "Occupancy": ["occupancy"],
+          "Water use": ["log_water_kgal", "log_water_gal_per_ft2"],
+          "Building composition": ["log_number_of_buildings", "log_area_per_building"],
+          "Benchmark filer": ["benchmark_entity_g"],
+          "Property type": ["property_type", "type_group"]}
+# Only blocks that contain a column the default models actually use; the rest would show zero importance.
+BLOCKS = {label: [c for c in columns if c in FEATURES] for label, columns in _ALL_BLOCKS.items()}
+BLOCKS = {label: columns for label, columns in BLOCKS.items() if columns}
 
 
 def assign_splits(df, seed):
@@ -66,15 +80,27 @@ class TypeMedian:
         return x.property_type.map(self.medians).fillna(self.fallback).to_numpy(float)
 
 
-def fit_model(name, train, seed, trees):
+def fit_model(name, train, seed, trees, blocks=None):
+    """Fit one candidate on training buildings. ``blocks`` selects feature blocks (default: DEFAULT_BLOCKS).
+
+    The fitted pipeline picks its own columns by name, so ``predict`` can be given the full frame.
+    """
+    numeric, categorical = columns_for(DEFAULT_BLOCKS if blocks is None else blocks)
+    columns = numeric + categorical
     if name == "property_type_median":
-        return TypeMedian().fit(train[FEATURES], train.site_eui)
-    prep = ColumnTransformer([
-        ("numeric", Pipeline([("impute", SimpleImputer(strategy="median", add_indicator=True,
-                                                       keep_empty_features=True)),
-                              ("scale", StandardScaler())]), NUMERIC),
-        ("type", OneHotEncoder(handle_unknown="ignore", sparse_output=False), ["property_type"]),
-    ])
+        return TypeMedian().fit(train[["property_type"]], train.site_eui)
+    # Low-cardinality categoricals keep every level; filer, ZIP and AIN fold levels seen in under 1% of
+    # training rows into one "infrequent" level (counts come from training rows only).
+    low = [c for c in categorical if c not in HIGH_CARDINALITY]
+    high = [c for c in categorical if c in HIGH_CARDINALITY]
+    steps = [("numeric", Pipeline([("impute", SimpleImputer(strategy="median", add_indicator=True,
+                                                            keep_empty_features=True)),
+                                   ("scale", StandardScaler())]), numeric),
+             ("type", OneHotEncoder(handle_unknown="ignore", sparse_output=False), low)]
+    if high:
+        steps.append(("codes", OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=0.01,
+                                             sparse_output=False), high))
+    prep = ColumnTransformer(steps)
     models = {
         "ridge": lambda: Ridge(alpha=10),
         "random_forest": lambda: RandomForestRegressor(n_estimators=trees, min_samples_leaf=5,
@@ -84,12 +110,12 @@ def fit_model(name, train, seed, trees):
             l2_regularization=1, early_stopping=False, random_state=seed),
     }
     model = Pipeline([("preprocess", prep), ("regressor", models[name]())])
-    model.fit(train[FEATURES], train.site_eui)
+    model.fit(train[columns], train.site_eui)
     return model
 
 
 def predict(model, frame):
-    return np.maximum(0, model.predict(frame[FEATURES]))
+    return np.maximum(0, model.predict(frame))
 
 
 def route_predict(frame, general, specialists, choices):

@@ -22,7 +22,15 @@ ALIASES = {
     "number_of_buildings": ["number_of_buildings", "building_count"],
     "latitude": ["latitude", "lat"],
     "longitude": ["longitude", "lon", "lng"],
+    # Extra descriptive columns from the same annual filing. None is energy-derived: water is a
+    # separate utility, the filer and size category are administrative, and AIN is a parcel prefix.
+    "total_water_use_kgal": ["total_water_use_kgal"],
+    "benchmark_entity": ["entity_responsible_for_benchmark"],
+    "ain": ["ain"],
+    "ladbs_category": ["ladbs_building_category"],
 }
+OPTIONAL = {"emissions", "occupancy", "number_of_buildings", "latitude", "longitude", "postal_code",
+            "total_water_use_kgal", "benchmark_entity", "ain", "ladbs_category"}
 
 
 def clean_with_exclusions(raw: pd.DataFrame, years: list[int]):
@@ -30,7 +38,7 @@ def clean_with_exclusions(raw: pd.DataFrame, years: list[int]):
     mapped = {}
     sources = {}
     for target, aliases in ALIASES.items():
-        source = find_column(raw.columns, aliases, required=target not in {"emissions", "occupancy", "number_of_buildings", "latitude", "longitude", "postal_code"})
+        source = find_column(raw.columns, aliases, required=target not in OPTIONAL)
         sources[target] = source
         mapped[target] = raw[source] if source else pd.NA
     status_source = find_column(raw.columns, ["compliance_status"], required=False)
@@ -40,8 +48,13 @@ def clean_with_exclusions(raw: pd.DataFrame, years: list[int]):
         df["_compliance_status"].astype("string").str.strip().str.upper()
         .replace("", pd.NA).fillna("UNKNOWN")
     )
-    for c in ["year", "year_built", "floor_area", "site_eui", "emissions", "occupancy", "number_of_buildings", "latitude", "longitude"]:
+    for c in ["year", "year_built", "floor_area", "site_eui", "emissions", "occupancy", "number_of_buildings",
+              "latitude", "longitude", "total_water_use_kgal"]:
         df[c] = numeric(df[c])
+    # Negative water use is a reporting error; zero is kept (the feature code treats it as missing intensity).
+    df.loc[df["total_water_use_kgal"] < 0, "total_water_use_kgal"] = np.nan
+    for c in ["benchmark_entity", "ain", "ladbs_category"]:
+        df[c] = df[c].astype("string").str.strip().replace("", pd.NA)
     # Occupancy is a percentage; anything outside 0-100 is a reporting error, so treat it as missing.
     df.loc[~df["occupancy"].between(0, 100), "occupancy"] = np.nan
     df["building_id"] = df["building_id"].astype("string").str.strip()

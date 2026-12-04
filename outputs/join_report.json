@@ -1,7 +1,7 @@
 {
-  "building_year_rows": 21617,
-  "geocoded_rows": 21293,
-  "weather_joined_rows": 21293,
-  "median_station_distance_miles": 5.291608325709128,
-  "buildings_needing_data_review": 981
+  "building_year_rows": 21669,
+  "geocoded_rows": 21346,
+  "weather_joined_rows": 21346,
+  "median_station_distance_miles": 5.290607538057583,
+  "buildings_needing_data_review": 990
 }

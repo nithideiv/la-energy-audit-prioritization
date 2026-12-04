@@ -7,7 +7,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-spec = importlib.util.spec_from_file_location("extras", ROOT / "scripts" / "12_property_type_extras.py")
+spec = importlib.util.spec_from_file_location("extras", ROOT / "scripts" / "13_property_type_extras.py")
 extras = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(extras)
 

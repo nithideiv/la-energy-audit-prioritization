@@ -1,22 +1,19 @@
 # Updated property-type results
 
-The selected general model is MAE gradient boosting. Held-out MAE is 19.71 for that general model and 19.71 kBtu/ft²/year for the portfolio. The paired portfolio-minus-general difference is 0.00, with a 95% building-bootstrap interval of [-0.01, 0.02]. The interval includes zero, so this test does not establish an overall improvement. The property-type median baseline has MAE 19.79; the selected general model lowers that by 0.4%. Its paired general-minus-baseline 95% interval is [-0.60, 0.49]. Validation-selected routes: Self-Storage Facility: MAE gradient boosting. All remaining types use the selected general model, including types with insufficient specialist training or validation support.
+The selected general model is MAE gradient boosting. Held-out MAE is 17.33 for that general model and 17.36 kBtu/ft²/year for the portfolio. The paired portfolio-minus-general difference is 0.03, with a 95% building-bootstrap interval of [-0.02, 0.09]. The interval includes zero, so this test does not establish an overall improvement. The property-type median baseline has MAE 20.48; the selected general model lowers that by 15.4%. Its paired general-minus-baseline 95% interval is [-4.06, -2.34]. Validation-selected routes: Distribution Center: MAE gradient boosting. All remaining types use the selected general model, including types with insufficient specialist training or validation support.
 
 ## Recommendations by type
 
 | property_type | train_buildings | validation_buildings | test_buildings | general_MAE | specialist_MAE | portfolio_MAE | selected_route |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Multifamily Housing | 1854 | 698 | 772 | 10.46 | 10.86 | 10.46 | general |
-| Office | 391 | 157 | 134 | 16.72 | 17.70 | 16.72 | general |
-| Non-Refrigerated Warehouse | 195 | 80 | 81 | 11.17 | 10.65 | 11.17 | general |
-| Manufacturing/Industrial Plant | 161 | 91 | 60 | 90.89 | 88.04 | 90.89 | general |
-| Distribution Center | 85 | 42 | 30 | 11.55 | 10.95 | 11.55 | general |
-| Retail Store | 76 | 33 | 30 | 23.30 | 23.13 | 23.30 | general |
-| Supermarket/Grocery Store | 44 | 20 | 25 | 63.76 | Not fitted | 63.76 | general |
-| Other | 55 | 26 | 23 | 34.53 | Not fitted | 34.53 | general |
-| Hotel | 44 | 20 | 21 | 25.61 | Not fitted | 25.61 | general |
-| Self-Storage Facility | 77 | 24 | 21 | 5.81 | 6.11 | 6.11 | absolute_boosting |
-| Parking | 43 | 18 | 20 | 12.76 | Not fitted | 12.76 | general |
+| Multifamily Housing | 1786 | 735 | 766 | 9.47 | 9.14 | 9.47 | general |
+| Office | 382 | 147 | 147 | 15.39 | 14.73 | 15.39 | general |
+| Non-Refrigerated Warehouse | 203 | 87 | 82 | 23.53 | 24.87 | 23.53 | general |
+| Manufacturing/Industrial Plant | 165 | 78 | 65 | 57.34 | 59.42 | 57.34 | general |
+| Retail Store | 88 | 29 | 30 | 19.04 | 20.69 | 19.04 | general |
+| Self-Storage Facility | 70 | 34 | 28 | 6.20 | 6.99 | 6.20 | general |
+| Distribution Center | 105 | 24 | 26 | 28.47 | 30.27 | 30.27 | absolute_boosting |
+| Other | 49 | 27 | 25 | 27.30 | Not fitted | 27.30 | general |
 
 ## Design and filters
 
@@ -24,7 +21,11 @@ All years of a building remain together. One fixed split allocates approximately
 
 ## Model portfolio
 
-Compare a training-only property-type median baseline, ridge regression, random forest, and absolute-error gradient boosting. All use the same allowed inputs (the median baseline uses type alone). Choose the general family by validation MAE. Fit specialists only with at least 60 training and 20 validation buildings of that type; choose their family on validation MAE. Route a type to its specialist only when validation MAE improves at least 5% over the selected general model on the same validation rows. Otherwise fall back to the general model. These thresholds are practical prespecified settings, not guarantees of adequate power. Models remain frozen after training. Test results do not alter the routes. Per-type recommendations are provisional because several candidates are compared on one validation split; repeated nested grouped validation would assess selection stability.
+Compare a training-only property-type median baseline, ridge regression, random forest, and absolute-error gradient boosting. All use the same allowed inputs: floor area, age, location, reporting year, occupancy, annual weather, total water use and water intensity, the property-type group, and the benchmark filer (the median baseline uses type alone). Choose the general family by validation MAE. Fit specialists only with at least 60 training and 20 validation buildings of that type; choose their family on validation MAE. Route a type to its specialist only when validation MAE improves at least 5% over the selected general model on the same validation rows. Otherwise fall back to the general model. These thresholds are practical prespecified settings, not guarantees of adequate power. Models remain frozen after training. Test results do not alter the routes. Per-type recommendations are provisional because several candidates are compared on one validation split; repeated nested grouped validation would assess selection stability.
+
+## Feature sets and the water caveat
+
+The selected general family was refit with three feature sets on the same training buildings and scored on the same test records. Test MAE: old features 19.859; new features without water 19.535; new features with water 17.329; property-type median 20.477. New minus old: -2.530 (95% building-bootstrap interval [-3.438, -1.764]). Dropping water gives -0.324 versus old features, so most of the gain comes from water. Water is a separate utility record from the same annual filing, not an energy-derived input, but it measures how intensively a building is operated. A model that conditions on it expects more energy from high-water buildings, so a residual then means more energy than similar buildings with similar water use, which can hide waste that shows up in both utilities. The feature blocks were fixed from development-only cross-validation (script 14) before this table was computed; it is descriptive and changes no route.
 
 ## Property-type performance and fairness
 
@@ -32,11 +33,11 @@ The main chart compares the selected general model with the best validation-sele
 
 ## Feature importance
 
-Permutation importance measures the increase in held-out MAE when one input block is shuffled. Location and weather columns are shuffled jointly within each block, and the portfolio reroutes when property type is shuffled. The CSV also includes selected specialists with at least 20 test buildings. Whiskers show variation over eight shuffles, not confidence intervals. Importance is model-specific and associative. Correlation between year, weather, and location can spread or mask importance; these plots do not establish causal drivers or identify a building's faulty equipment. Target-derived inputs (energy, emissions, ENERGY STAR scores, weather-normalized EUI) are excluded. Floor area enters as a logarithm.
+Permutation importance measures the increase in held-out MAE when one input block is shuffled. Location and weather columns are shuffled jointly within each block, and the portfolio reroutes when property type is shuffled. The CSV also includes selected specialists with at least 20 test buildings. Whiskers show variation over eight shuffles, not confidence intervals. Importance is model-specific and associative. Correlation between year, weather, and location can spread or mask importance; these plots do not establish causal drivers or identify a building's faulty equipment. Target-derived inputs (energy, emissions, ENERGY STAR scores, weather-normalized EUI) are excluded. Floor area enters as a logarithm. Water intensity is shuffled with water use, so the floor-area bar is floor area's information beyond water intensity, not its total effect.
 
 ## Prediction intervals
 
-A separate calibration sample sets a 90% interval using each calibration building's maximum absolute annual error. The portfolio's EUI radius is 48.40; the observed held-out fraction of buildings with all recorded years inside their intervals is 92.7%. Coverage is marginal across exchangeable buildings, not guaranteed within every property type. Intervals may be wide. They are prediction intervals, not confidence intervals for avoidable waste.
+A separate calibration sample sets a 90% interval using each calibration building's maximum absolute annual error. The portfolio's EUI radius is 41.70; the observed held-out fraction of buildings with all recorded years inside their intervals is 90.1%. Coverage is marginal across exchangeable buildings, not guaranteed within every property type. Intervals may be wide. They are prediction intervals, not confidence intervals for avoidable waste.
 
 ## Audit screening and manager communication
 

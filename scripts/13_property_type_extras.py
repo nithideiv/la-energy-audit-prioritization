@@ -385,7 +385,9 @@ def fig_actual_vs_predicted(held, types_to_show):
 NICE = {"floor_area": "Floor area", "log_floor_area": "Floor area", "building_age": "Building age", "latitude": "Latitude",
         "longitude": "Longitude", "year": "Reporting year", "mean_temp_f": "Mean temp", "total_prcp_mm": "Precipitation",
         "hdd65": "Heating degree days", "cdd65": "Cooling degree days", "hot_days_90f": "Days above 90°F",
-        "property_type": "Property type"}
+        "property_type": "Property type", "type_group": "Property-type group", "occupancy": "Occupancy",
+        "log_water_kgal": "Water use (total)", "log_water_gal_per_ft2": "Water intensity (gal/ft²)",
+        "benchmark_entity_g": "Benchmark filer"}
 
 
 def fig_importance(imp, cohort):

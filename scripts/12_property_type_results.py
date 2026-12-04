@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from project import load_config
 from audit_reporting import file_sha256
+from features import DEFAULT_BLOCKS, LEGACY_BLOCKS, engineer
 from property_models import (BLOCKS, LABELS, MODEL_NAMES, assign_splits, cluster_interval,
                              cohort_masks, conformal_radius, fit_model, predict, route_predict)
 
@@ -51,6 +52,40 @@ def plot_save(name):
     plt.close()
 
 
+def feature_set_comparison(cohort, family, train, val, test_frame, seed, trees):
+    """Descriptive: the selected general family refit with the old, no-water and default feature blocks.
+
+    The feature blocks were fixed beforehand from development-only cross-validation (step 14), so this
+    table reports what they do on unseen buildings; it never changes a route or the selected model.
+    """
+    if family == "property_type_median":
+        return
+    sets = [("Old features (base + weather)", LEGACY_BLOCKS),
+            ("New features without water", [b for b in DEFAULT_BLOCKS if b != "water"]),
+            ("New features (default)", DEFAULT_BLOCKS)]
+    baseline = fit_model("property_type_median", train, seed, trees)
+    base_error = abs(test_frame.site_eui - predict(baseline, test_frame)).to_numpy()
+    errors, rows = {}, []
+    for label, blocks in sets:
+        model = fit_model(family, train, seed, trees, blocks=blocks)
+        errors[label] = abs(test_frame.site_eui - predict(model, test_frame)).to_numpy()
+        val_mae = mean_absolute_error(val.site_eui, predict(model, val))
+        rows.append({"cohort": cohort, "family": family, "feature_set": label, "blocks": "+".join(blocks),
+                     "validation_MAE": val_mae, "test_MAE": errors[label].mean(),
+                     "test_rows": len(test_frame), "test_buildings": test_frame.building_id.nunique()})
+    old, no_water = errors["Old features (base + weather)"], errors["New features without water"]
+    for row in rows:
+        e = errors[row["feature_set"]]
+        row["minus_type_median_MAE"] = (e - base_error).mean()
+        row["minus_type_median_ci_low"], row["minus_type_median_ci_high"] = cluster_interval(test_frame, e - base_error, seed)
+        row["minus_old_features_MAE"] = (e - old).mean()
+        row["minus_old_features_ci_low"], row["minus_old_features_ci_high"] = cluster_interval(test_frame, e - old, seed)
+        row["minus_no_water_MAE"] = (e - no_water).mean()
+        row["minus_no_water_ci_low"], row["minus_no_water_ci_high"] = cluster_interval(test_frame, e - no_water, seed)
+        row["type_median_test_MAE"] = base_error.mean()
+    pd.DataFrame(rows).to_csv(OUT / f"feature_set_comparison_{cohort}.csv", index=False)
+
+
 def evaluate_cohort(name, frame, cfg):
     settings = cfg["property_type_analysis"]
     seed = cfg["random_state"]
@@ -67,6 +102,8 @@ def evaluate_cohort(name, frame, cfg):
                           "model": model_name, **score(val, predict(model, val))})
     winner = min(MODEL_NAMES, key=lambda m: next(r["MAE"] for r in selection if r["model"] == m))
     general = general_models[winner]
+    feature_set_comparison(name, winner, train, val, test_frame=frame[frame.split.eq("test")], seed=seed,
+                           trees=settings["forest_trees"])
     specialists, choices, chosen_specialist, recommendation = {}, {}, {}, {}
     for typ, train_type in train.groupby("property_type"):
         vt = val[val.property_type.eq(typ)]
@@ -339,6 +376,24 @@ def manager_example(test, types, cfg):
             "selected_route": chosen.selected_route}
 
 
+def feature_set_text(cohort):
+    """One paragraph summarising the descriptive old / no-water / default feature comparison on the test split."""
+    path = OUT / f"feature_set_comparison_{cohort}.csv"
+    if not path.exists():
+        return "Feature-set comparison not available for this cohort."
+    f = pd.read_csv(path).set_index("feature_set")
+    old, nw, new = (f.loc[k] for k in ["Old features (base + weather)", "New features without water", "New features (default)"])
+    return (f"The selected general family was refit with three feature sets on the same training buildings and scored on the same test records. "
+            f"Test MAE: old features {old.test_MAE:.3f}; new features without water {nw.test_MAE:.3f}; new features with water {new.test_MAE:.3f}; "
+            f"property-type median {new.type_median_test_MAE:.3f}. New minus old: {new.minus_old_features_MAE:+.3f} "
+            f"(95% building-bootstrap interval [{new.minus_old_features_ci_low:+.3f}, {new.minus_old_features_ci_high:+.3f}]). "
+            f"Dropping water gives {nw.minus_old_features_MAE:+.3f} versus old features, so most of the gain comes from water. "
+            "Water is a separate utility record from the same annual filing, not an energy-derived input, but it measures how intensively a building "
+            "is operated. A model that conditions on it expects more energy from high-water buildings, so a residual then means more energy than similar "
+            "buildings with similar water use, which can hide waste that shows up in both utilities. The feature blocks were fixed from development-only "
+            "cross-validation (script 14) before this table was computed; it is descriptive and changes no route.")
+
+
 def write_report(summaries, aggregate, types, importance, example, cfg):
     primary = next(s for s in summaries if s["cohort"] == "stable_single_building")
     sel = aggregate[(aggregate.cohort.eq("stable_single_building")) & aggregate.strategy.isin(
@@ -375,12 +430,14 @@ def write_report(summaries, aggregate, types, importance, example, cfg):
          "exactly one reported building in each retained record, floor area at least 1,000 ft², and no existing cross-year characteristic review flags. "
          "These are sensitivity cohorts, not a search for the lowest test error. Different cohort errors concern different populations."),
         ("Model portfolio", "Compare a training-only property-type median baseline, ridge regression, random forest, and absolute-error gradient boosting. "
-         "All use the same allowed inputs (the median baseline uses type alone). Choose the general family by validation MAE. "
+         "All use the same allowed inputs: floor area, age, location, reporting year, occupancy, annual weather, total water use and water intensity, "
+         "the property-type group, and the benchmark filer (the median baseline uses type alone). Choose the general family by validation MAE. "
          "Fit specialists only with at least 60 training and 20 validation buildings of that type; choose their family on validation MAE. "
          "Route a type to its specialist only when validation MAE improves at least 5% over the selected general model on the same validation rows. "
          "Otherwise fall back to the general model. These thresholds are practical prespecified settings, not guarantees of adequate power. "
          "Models remain frozen after training. Test results do not alter the routes. Per-type recommendations are provisional because several candidates "
          "are compared on one validation split; repeated nested grouped validation would assess selection stability."),
+        ("Feature sets and the water caveat", feature_set_text(primary["cohort"])),
         ("Property-type performance and fairness", "The main chart compares the selected general model with the best validation-selected specialist "
          "on exactly the same held-out records within each type. It displays types with at least 20 test buildings; the CSV retains every evaluated type "
          "and flags limited test support. Whiskers resample entire buildings, preserving their annual records. "
@@ -395,7 +452,8 @@ def write_report(summaries, aggregate, types, importance, example, cfg):
          "specialists with at least 20 test buildings. Whiskers show variation over eight shuffles, not confidence intervals. "
          "Importance is model-specific and associative. Correlation between year, weather, and location can spread or mask importance; these plots "
          "do not establish causal drivers or identify a building's faulty equipment. Target-derived inputs (energy, emissions, ENERGY STAR scores, "
-         "weather-normalized EUI) are excluded. Floor area enters as a logarithm."),
+         "weather-normalized EUI) are excluded. Floor area enters as a logarithm. Water intensity is shuffled with water use, so the floor-area bar is "
+         "floor area's information beyond water intensity, not its total effect."),
         ("Prediction intervals", "A separate calibration sample sets a 90% interval using each calibration building's maximum absolute annual error. "
          f"The portfolio's EUI radius is {primary['portfolio_interval_radius']:.2f}; the observed held-out fraction of buildings with all recorded years "
          f"inside their intervals is {100*primary['test_simultaneous_building_coverage']:.1f}%. "
@@ -464,15 +522,14 @@ def main():
     cfg = load_config()
     OUT.mkdir(parents=True, exist_ok=True)
     FIG.mkdir(exist_ok=True)
-    df = pd.read_csv(ROOT / "data/processed/model_table.csv", dtype={"building_id": str})
-    required = {"needs_data_review", "number_of_buildings"}
+    df = pd.read_csv(ROOT / "data/processed/model_table.csv", dtype={"building_id": str, "ain": str})
+    required = {"needs_data_review", "number_of_buildings", "total_water_use_kgal", "benchmark_entity"}
     if not required.issubset(df.columns):
-        raise ValueError("Model table predates quality checks. Run scripts 03 and 05 first.")
+        raise ValueError("Model table predates the extra filing columns. Run scripts 03 and 05 first.")
     valid = (df.site_eui.gt(0) & df.site_eui.le(cfg["site_eui_model_max"]) & df.floor_area.gt(0)
              & df.station_id.notna() & df.mean_temp_f.notna() & df.building_id.notna())
     df = df.loc[valid].reset_index(drop=True)
-    df["property_type"] = df.property_type.fillna("Unknown")
-    df["log_floor_area"] = np.log(df.floor_area)
+    df = engineer(df)
     df["split"] = assign_splits(df, cfg["random_state"])
     masks = cohort_masks(df, cfg["property_type_analysis"]["common_type_min_train_buildings"])
     membership = df[["building_id", "year", "property_type", "split"]].copy()
@@ -524,7 +581,7 @@ def main():
         "primary_cohort": "stable_single_building", "evaluation": "fixed_heldout_buildings",
         "input_sha256": file_sha256(ROOT / "data/processed/model_table.csv"),
         "source_sha256": {str(p.relative_to(ROOT)): file_sha256(p) for p in [
-            Path(__file__), ROOT / "src/property_models.py", ROOT / "config.yml"]},
+            Path(__file__), ROOT / "src/property_models.py", ROOT / "src/features.py", ROOT / "config.yml"]},
         "artifact_sha256": {p.name: file_sha256(p) for p in sorted(OUT.glob("*.csv"))
                             if p.name in {"heldout_predictions.csv", "per_type_test_metrics.csv", "test_metrics.csv",
                                           "validation_model_selection.csv", "split_and_cohort_membership.csv", "feature_block_importance.csv"}

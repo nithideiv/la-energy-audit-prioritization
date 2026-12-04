@@ -14,6 +14,8 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from project import load_config
+from features import DEFAULT_BLOCKS, LEGACY_BLOCKS, engineer
+from property_models import fit_model, predict
 
 BASE_NUM = ["floor_area", "building_age", "latitude", "longitude", "year"]
 WEATHER = ["mean_temp_f", "total_prcp_mm", "hdd65", "cdd65", "hot_days_90f"]
@@ -40,13 +42,21 @@ def grouped_oof(df, features, model, splits):
     return pred
 
 
+def grouped_oof_blocks(df, blocks, splits, seed):
+    """Same grouped folds as grouped_oof, for the boosting model built from engineered feature blocks."""
+    pred = np.full(len(df), np.nan)
+    for train, test in GroupKFold(n_splits=min(splits, df["building_id"].nunique())).split(df, groups=df["building_id"]):
+        pred[test] = predict(fit_model("absolute_boosting", df.iloc[train], seed, 0, blocks=blocks), df.iloc[test])
+    return pred
+
+
 def metrics(y, p):
     return {"MAE": mean_absolute_error(y, p), "RMSE": mean_squared_error(y, p) ** .5, "R2": r2_score(y, p)}
 
 
 def main():
     cfg = load_config()
-    df = pd.read_csv(ROOT / "data/processed/model_table.csv", dtype={"building_id": str})
+    df = pd.read_csv(ROOT / "data/processed/model_table.csv", dtype={"building_id": str, "ain": str})
     extreme = df[df["site_eui"] > cfg["site_eui_model_max"]].copy()
     extreme.to_csv(ROOT / "outputs/extreme_site_eui_review.csv", index=False)
     df = df[
@@ -56,6 +66,9 @@ def main():
         & df["mean_temp_f"].notna()
         & df["site_eui"].le(cfg["site_eui_model_max"])
     ].reset_index(drop=True)
+    table_columns = list(df.columns)
+    df = engineer(df)  # adds columns only; the existing specs below read the same columns as before
+    helper_columns = [c for c in df.columns if c not in table_columns]
     print(f"Modeling {len(df):,} rows; set aside {len(extreme):,} rows above the Site EUI review threshold")
     specs = {
         "linear_building": (BASE_NUM, lambda: LinearRegression()),
@@ -77,6 +90,16 @@ def main():
         p = grouped_oof(df, features, factory, cfg["n_splits"])
         df[f"pred_{name}"] = p
         rows.append({"model": name, "scope": "grouped_oof_all_buildings", **metrics(df["site_eui"], p)})
+    # Absolute-error boosting on the old feature set and on the engineered feature set (same folds and seed).
+    # These are the models whose MAE is meant to beat the property-type median; the ranking below still uses rf_weather.
+    block_specs = {"hgb_weather": LEGACY_BLOCKS, "hgb_full": DEFAULT_BLOCKS}
+    for name, blocks in block_specs.items():
+        heldout_model = fit_model("absolute_boosting", df.iloc[train_idx], cfg["random_state"], 0, blocks=blocks)
+        rows.append({"model": name, "scope": "fixed_20pct_heldout_buildings",
+                     **metrics(df.iloc[test_idx]["site_eui"], predict(heldout_model, df.iloc[test_idx]))})
+        p = grouped_oof_blocks(df, blocks, cfg["n_splits"], cfg["random_state"])
+        df[f"pred_{name}"] = p
+        rows.append({"model": name, "scope": "grouped_oof_all_buildings", **metrics(df["site_eui"], p)})
     # Baselines are fold-specific and therefore leakage-safe.
     for baseline in ["overall_median", "property_type_median"]:
         p = np.full(len(df), np.nan)
@@ -94,7 +117,10 @@ def main():
     df["predicted_site_eui"] = df[f"pred_{chosen}"]
     df["eui_residual"] = df["site_eui"] - df["predicted_site_eui"]
     df["excess_kbtu"] = df["eui_residual"] * df["floor_area"]
-    df.to_csv(ROOT / "outputs/oof_predictions.csv", index=False)
+    # Keep the original schema plus the prediction columns; engineered helpers and the extra filing columns stay out.
+    extra_filing = ["total_water_use_kgal", "benchmark_entity", "ain", "ladbs_category"]
+    df.drop(columns=[c for c in helper_columns + extra_filing if c in df.columns]).to_csv(
+        ROOT / "outputs/oof_predictions.csv", index=False)
     per = df.groupby("building_id").agg(
         years=("year", "nunique"), positive_years=("eui_residual", lambda x: int((x > 0).sum())),
         mean_annual_excess_kbtu=("excess_kbtu", "mean"), mean_actual_site_eui=("site_eui", "mean"),
@@ -109,7 +135,7 @@ def main():
     eligible.insert(0, "priority_rank", range(1, len(eligible) + 1))
     eligible.to_csv(ROOT / "outputs/audit_priority_ranking.csv", index=False)
     top_sets = {}
-    for name in specs:
+    for name in [*specs, *block_specs]:
         residual = df["site_eui"] - df[f"pred_{name}"]
         temp = df.assign(_residual=residual, _excess=residual * df["floor_area"])
         agg = temp.groupby("building_id").agg(years=("year", "nunique"), positive=("_residual", lambda x: (x > 0).sum()), score=("_excess", "mean"))

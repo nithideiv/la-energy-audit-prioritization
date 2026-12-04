@@ -13,7 +13,7 @@ from audit_reporting import same_type_context, file_sha256, verify_analysis_file
 
 
 def extras():
-    spec = importlib.util.spec_from_file_location("extras_reporting", ROOT / "scripts/12_property_type_extras.py")
+    spec = importlib.util.spec_from_file_location("extras_reporting", ROOT / "scripts/13_property_type_extras.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

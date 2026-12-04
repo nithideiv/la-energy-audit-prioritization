@@ -69,6 +69,20 @@ def main():
     baseline_lo, baseline_hi = primary["general_minus_baseline_ci95"]
     baseline_verdict = ("The general model is not distinguishable from the type-median baseline in this test."
                         if baseline_lo <= 0 <= baseline_hi else "The paired general-minus-baseline interval excludes zero.")
+    feature_sets = pd.read_csv(SOURCE / f"feature_set_comparison_{PRIMARY}.csv")
+    fs = feature_sets.set_index("feature_set")
+    old_f, nw_f, new_f = (fs.loc[k] for k in ["Old features (base + weather)", "New features without water",
+                                              "New features (default)"])
+    if baseline_hi < 0:
+        conclusion_baseline = (f"On the primary cohort, the selected general model beats the property-type median by "
+                               f"{-primary['general_minus_baseline_test_MAE']:.2f} kBtu/ft²/year MAE; the paired interval "
+                               f"[{baseline_lo:+.2f}, {baseline_hi:+.2f}] excludes zero.")
+    elif baseline_lo > 0:
+        conclusion_baseline = "On the primary cohort, the selected general model is worse than the property-type median."
+    else:
+        conclusion_baseline = "On the primary cohort, the selected general model is essentially tied with the property-type median."
+    conclusion_portfolio = ("The specialist portfolio does not establish an overall improvement over the general model."
+                            if lo <= 0 <= hi else "The specialist portfolio differs from the general model; the interval excludes zero.")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "figures").mkdir(exist_ok=True)
     (OUT / "tables").mkdir(exist_ok=True)
@@ -91,7 +105,8 @@ def main():
         shutil.copyfile(SOURCE / "figures/building_cards" / name, OUT / "building_cards" / name)
     for name in ["test_metrics.csv", "per_type_test_metrics.csv", "validation_model_selection.csv",
                  "recommendations_by_type.csv", "feature_block_importance.csv", "interval_coverage_by_type.csv",
-                 "selection_fairness_by_type.csv", "building_card_metadata.csv", "heldout_screen.csv"]:
+                 "selection_fairness_by_type.csv", "building_card_metadata.csv", "heldout_screen.csv",
+                 f"feature_set_comparison_{PRIMARY}.csv"]:
         shutil.copyfile(SOURCE / name, OUT / "tables" / name)
     retention = []
     for cohort in summary["cohorts"]:
@@ -115,6 +130,7 @@ def main():
         f"Test MAE: median baseline {baseline.MAE:.3f}; general {general.MAE:.3f}; portfolio {portfolio.MAE:.3f} kBtu/ft²/year.",
         f"Portfolio minus general MAE: {diff:+.4f}; 95% paired building-bootstrap interval [{lo:+.4f}, {hi:+.4f}]. {verdict}",
         f"General minus median-baseline MAE: {primary['general_minus_baseline_test_MAE']:+.4f}; interval [{baseline_lo:+.4f}, {baseline_hi:+.4f}]. {baseline_verdict}",
+        f"Feature sets (same general family, same test records): old {old_f.test_MAE:.3f}; new without water {nw_f.test_MAE:.3f}; new with water {new_f.test_MAE:.3f}. New minus old {new_f.minus_old_features_MAE:+.3f}, interval [{new_f.minus_old_features_ci_low:+.3f}, {new_f.minus_old_features_ci_high:+.3f}]; water accounts for {new_f.minus_no_water_MAE:+.3f} of that.",
         f"Validation-selected specialist routes: {chosen_types}. All other routes fall back to the selected general model.",
     ]
     def paragraph(s):
@@ -137,6 +153,10 @@ def main():
                 paragraph("All years of a building stay together. Approximately 50% of buildings train models, 20% select candidates, 10% calibrate intervals, and 20% evaluate final performance. Preprocessing is fitted on training records. Models stay frozen after training; evaluation records never choose the general family, specialist family, or routing rule. This is one fixed held-out experiment, not an OOF or nested-CV estimate."),
                 paragraph(f"A specialist requires at least {settings['min_specialist_train_buildings']} training and {settings['min_specialist_validation_buildings']} validation buildings. Each type's best specialist is selected on validation MAE, then used only if it improves over the selected general model by at least {100*settings['min_validation_gain_fraction']:.0f}% on those validation records. Types lacking support or sufficient gain use the general model. These are practical thresholds, not power guarantees. Repeated nested grouped validation is a future stability check, not a claim of this analysis."),
                 picture("figures/02_general_candidates.png", "Figure 2. General candidate models on identical primary test records. The highlighted family was chosen using validation MAE, not the displayed test bars. Original-pipeline 'lowest MAE' statements apply only to the original candidate set."),
+                "<h2>3b. Feature sets and the water caveat</h2>",
+                paragraph("Features were added to lower MAE and chosen from development buildings only (training plus validation, repeated building-grouped cross-validation, script 14), so the calibration and test buildings played no part in the choice. The table refits the selected general family with each feature set on the same training buildings and scores the same test records."),
+                table(feature_sets[["feature_set", "validation_MAE", "test_MAE", "type_median_test_MAE", "minus_old_features_MAE", "minus_old_features_ci_low", "minus_old_features_ci_high", "minus_no_water_MAE"]]),
+                paragraph("Water use is a second consumption record from the same annual filing, not an energy-derived input, and it supplies most of the gain. It also measures how intensively a building is operated, so a model that conditions on it expects more energy from high-water buildings. A residual then means more energy than similar buildings with similar water use, which can hide waste that appears in both utilities. Removing water is a one-line change to feature_blocks in config.yml."),
                 "<h2>4. General versus per-type models and recommendations</h2>",
                 paragraph(f"The comparison shows the best validation-selected specialist even when the frozen portfolio falls back to the general model. Display requires at least {settings['min_report_test_buildings']} test buildings; {len(supported)} types meet that threshold, and {limited} have limited individual evaluation support. Sample size never changes a previously chosen route. Detailed CSVs retain all types and fallback reasons."),
                 picture("figures/03_general_vs_specialist.png", "Figure 3. General versus specialist MAE by exact property type on the same test records. Whiskers resample whole buildings. No specialist bar means insufficient training/validation support, rather than zero error."),
@@ -162,13 +182,13 @@ def main():
     sections += ["<h2>9. Exploratory weather plot and data review</h2>",
                  picture("figures/09_cdd_vs_site_eui.png", "Figure 9. The broad eligible modeling sample on a logarithmic EUI axis, using the existing review cap. Extreme-EUI records remain in a separate review CSV. Many points share weather because there are only nine station-year weather combinations; this scatterplot is descriptive."),
                  "<h2>10. Conclusion and COMPAS-inspired fairness evaluation</h2>",
-                 paragraph("On the primary cohort, the selected general model is essentially tied with the property-type median, and the specialist portfolio does not establish an overall improvement. This supersedes earlier suggestions that per-type modeling remained untested. The earlier leave-one-type-out experiment used a different snapshot and candidate set; its results are historical and are not pooled with this experiment."),
+                 paragraph(conclusion_baseline + " " + conclusion_portfolio + " The earlier leave-one-type-out experiment used a different snapshot and candidate set; its results are historical and are not pooled with this experiment."),
                  paragraph("Following the distinctions in the COMPAS recidivism fairness analysis, define selection as an audit decision and the outcome as an independently verified actionable opportunity. For each group, false-positive rate is FP/(FP+TN), false-negative rate is FN/(FN+TP), and positive predictive value is TP/(TP+FP). Equalized odds requires both error rates to match; predictive parity requires equal positive predictive value. With different outcome prevalence, these criteria generally conflict for imperfect, nondegenerate classifiers. A zero denominator leaves a rate undefined."),
                  paragraph("The current data contain no independent audit-opportunity labels. Therefore actual-audit FPR, FNR, PPV, and opportunity-probability calibration cannot be estimated. A positive model residual is not an opportunity label, and a consumption-gap score is not a calibrated probability. Property-type error, screening, and interval-coverage disparities are measurable diagnostics; they neither establish demographic fairness nor quantify false-positive disparities."),
                  paragraph("A completed evaluation requires independently assessed selected and unselected buildings, stratified across groups with known sampling probabilities, a frozen ranking and audit budget, and group confusion matrices with uncertainty. Auditing only selected buildings cannot identify missed opportunities. Appropriate demographic data and a stated unit of analysis would be needed for demographic comparisons; building uses are operational groups."),
                  '<p>Framework sources: <a href="https://www.propublica.org/article/how-we-analyzed-the-compas-recidivism-algorithm">ProPublica COMPAS methodology</a>; <a href="https://doi.org/10.1089/big.2016.0047">Chouldechova (2017)</a>.</p>',
                  "<h2>11. Reproduce and interpret</h2>",
-                 paragraph("Run scripts 03, 05, 06, 11, 12, and 13 in order using the existing local downloads/geocodes. Older scripts 07–10 remain available for the legacy OOF and peer analyses, but their metrics and rankings must not be substituted into this report. The report checks hashes to detect mixed analysis artifacts. The Boston-paper comparison and verified audit outcomes remain future work."),
+                 paragraph("Run scripts 03, 05, 06, 11, 12, and 13 in order (script 14 reproduces the feature-selection evidence) using the existing local downloads/geocodes. Older scripts 07–10 remain available for the legacy OOF and peer analyses, but their metrics and rankings must not be substituted into this report. The report checks hashes to detect mixed analysis artifacts. The Boston-paper comparison and verified audit outcomes remain future work."),
                  paragraph("Cross-year quality filtering uses reported characteristics across the available study period. The experiment addresses new buildings in that period, not future-year forecasting. Latest-year filing incompleteness, reporting errors, coarse weather matching, single-split model selection, and unmeasured operating schedules limit interpretation.")]
     style = "body{font:16px/1.65 system-ui,sans-serif;color:#213341;max-width:1200px;margin:40px auto;padding:0 24px}h1{font-size:34px}h2{color:#164c72;margin-top:40px}.subtitle,figcaption{color:#526575}.scope{padding:18px;background:#eef5fa;border-left:4px solid #2b6cb0}img{width:100%;height:auto}figure{margin:28px 0}figcaption{font-size:13px}table{border-collapse:collapse;display:block;overflow-x:auto;font-size:12px}th,td{padding:8px 10px;border-bottom:1px solid #dbe4ea;text-align:left}th{background:#eef3f8}p{max-width:1100px}"
     page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>LA energy audit: final results</title><style>' + style + '</style></head><body>' + "\n".join(sections) + '</body></html>'
