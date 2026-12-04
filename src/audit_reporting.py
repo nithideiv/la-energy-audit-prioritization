@@ -32,10 +32,10 @@ def verify_analysis_files(folder):
     folder = Path(folder)
     manifest_path = folder / "run_manifest.json"
     if not manifest_path.exists():
-        raise ValueError("Missing run_manifest.json. Run the updated script 11 before scripts 12 and 13.")
+        raise ValueError("Missing run_manifest.json. Run script 12 before scripts 13 and 17.")
     manifest = json.loads(manifest_path.read_text())
     for name, expected in manifest["artifact_sha256"].items():
         path = folder / name
         if not path.is_file() or file_sha256(path) != expected:
-            raise ValueError(f"Analysis file changed or is missing: {name}. Rerun scripts 11, 12, and 13 in order.")
+            raise ValueError(f"Analysis file changed or is missing: {name}. Rerun scripts 12, 13, and 17 in order.")
     return manifest

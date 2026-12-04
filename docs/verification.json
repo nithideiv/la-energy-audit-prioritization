@@ -1,20 +1,71 @@
 {
-  "date": "2026-11-29",
+  "date": "2026-12-04",
   "pytest": {
     "command": "python -m pytest -q tests",
-    "passed": 23,
-    "failed": 0
+    "status": "unavailable",
+    "available_test_cases": 36,
+    "passed": null,
+    "failed": null,
+    "reason": "pytest is not installed in this environment; dependency installation could not obtain a distribution."
+  },
+  "direct_test_execution": {
+    "method": "Existing test functions executed with Python unittest; core parametrization expanded explicitly without pytest",
+    "passed": 35,
+    "failed": 0,
+    "not_run": [
+      "test_features.py::test_config_can_drop_water_and_bad_block_names_are_rejected (requires pytest fixture)"
+    ],
+    "executed_cases": [
+      "test_core.py::test_clean_keeps_valid_occupancy_and_blanks_out_of_range",
+      "test_core.py::test_clean_records_specific_exclusion_reasons",
+      "test_core.py::test_clean_reports_exclusions_by_year_and_status_after_dedup",
+      "test_core.py::test_clean_reports_unknown_for_missing_compliance_status[0]",
+      "test_core.py::test_clean_reports_unknown_for_missing_compliance_status[1]",
+      "test_core.py::test_haversine_zero",
+      "test_core.py::test_normalize_columns",
+      "test_features.py::test_a_model_with_fewer_blocks_ignores_extra_columns_in_the_frame",
+      "test_features.py::test_bad_water_values_become_missing_not_infinite",
+      "test_features.py::test_default_blocks_match_config_yml",
+      "test_features.py::test_engineered_features_do_not_depend_on_the_target",
+      "test_features.py::test_entity_names_are_normalised_so_llc_variants_merge",
+      "test_features.py::test_every_block_column_exists_after_engineering",
+      "test_features.py::test_features_are_row_independent_so_nothing_crosses_building_splits",
+      "test_features.py::test_models_predict_for_unseen_categories_and_missing_water",
+      "test_features.py::test_no_feature_is_named_after_energy_or_emissions",
+      "test_features.py::test_type_groups_cover_common_types_and_fall_back_for_new_ones",
+      "test_features.py::test_vintage_eras_follow_code_milestones_and_missing_is_explicit",
+      "test_features.py::test_water_columns_may_be_absent_from_an_older_model_table",
+      "test_property_extras.py::test_building_screen_rule_and_rank",
+      "test_property_extras.py::test_scaled_interval_floor_and_nonnegative",
+      "test_property_extras.py::test_scaled_radius_covers_calibration_buildings_at_level",
+      "test_property_extras.py::test_wilson_bounds_and_empty",
+      "test_property_models.py::test_building_years_never_cross_splits",
+      "test_property_models.py::test_calibration_scores_building_maximum_and_finite_sample_quantile",
+      "test_property_models.py::test_common_type_filter_cannot_learn_from_test_frequency",
+      "test_property_models.py::test_portfolio_falls_back_for_unseen_type_and_preserves_row_order",
+      "test_property_models.py::test_target_derived_variables_are_never_model_features",
+      "test_property_models.py::test_unseen_type_uses_training_median_only",
+      "test_reporting.py::test_card_counts_exact_type_instead_of_pooled_fallback",
+      "test_reporting.py::test_card_with_no_exact_type_peers_has_no_percentile",
+      "test_reporting.py::test_limited_test_support_does_not_change_validation_route",
+      "test_reporting.py::test_mixed_analysis_files_are_rejected",
+      "test_reporting.py::test_scaled_conformal_uses_order_statistic_not_interpolation",
+      "test_reporting.py::test_wilson_errorbar_lengths_never_go_negative_at_boundaries"
+    ]
   },
   "integration_checks": [
-    "Scripts 03,05,06,09,10,11,12,13 completed using existing local downloads and geocodes",
-    "Analysis and final-report artifact checksums verified",
-    "One split per building; all scored predictions held out",
-    "Specialist routing selected on validation support and MAE only",
-    "Nine final-report figures and five cards readable",
-    "LaTeX paper compiled successfully with bundled figure snapshots"
+    "Scripts 12, 13 and 17 completed using the existing model table; no new downloads or geocoding",
+    "Analysis, final-report and saved weather-comparison artifact checksums verified",
+    "All nine canonical figures copied to docs/report_figures/ and verified byte-for-byte; all nine figures and five final-report cards readable",
+    "Committed docs/final_results.md preserved byte-for-byte; primary sample and rounded MAE verified against regenerated metrics",
+    "docs/weather_results.md matches the completed weather-comparison report byte-for-byte",
+    "Report outline usable-record count matches outputs/data_quality_report.json",
+    "Python source syntax checked; run_all.py and run_weather_tests.py dry runs completed"
   ],
-  "primary_test_buildings": 1385,
-  "primary_test_rows": 3680,
+  "primary_test_buildings": 1398,
+  "primary_test_rows": 3684,
   "primary_general_model": "absolute_boosting",
-  "overleaf_status": "Remote copy not yet synchronized; requires browser access"
+  "primary_general_MAE": 17.32880811858072,
+  "usable_records": 21669,
+  "paper_status": "Preliminary paper source and PDF are no longer present; tracked results summaries and figure snapshots are current."
 }

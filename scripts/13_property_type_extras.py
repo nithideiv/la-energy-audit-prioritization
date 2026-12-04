@@ -1,6 +1,6 @@
-"""Extras for the property-type analysis. Run after scripts/11_property_type_results.py.
+"""Extras for the property-type analysis. Run after scripts/12_property_type_results.py.
 
-Reads only the outputs of script 11 (held-out predictions, per-type metrics, importance,
+Reads only the outputs of script 12 (held-out predictions, per-type metrics, importance,
 calibration predictions); it trains nothing and does not change any of its numbers.
 Writes into outputs/property_type_results/:
 
@@ -15,7 +15,7 @@ Writes into outputs/property_type_results/:
   figures/building_cards/<id>_audit_card.png          what to show one building manager
 and adds the same material to results_report.html.
 
-Why a type-scaled interval: script 11 uses one constant radius for every building. A radius that
+Why a type-scaled interval: script 12 uses one constant radius for every building. A radius that
 covers 90% of buildings overall is far too wide for a 4 kBtu/ft2 self-storage building and too narrow
 for a 90 kBtu/ft2 supermarket, so the "above the interval" signal is not equally sensitive across
 types. Here the radius is relative to the building's expected use (floor SCALE_FLOOR kBtu/ft2).
@@ -53,7 +53,7 @@ CARDS = FIG / "building_cards"
 PRIMARY = "stable_single_building"
 SCALE_FLOOR = 5.0          # kBtu/ft2; keeps the relative interval from collapsing at very low expected EUI
 MAX_TYPES_SHOWN = 14
-BLUE, ORANGE, GREEN, GRAY, RED = "#2b6cb0", "#dd7a1f", "#23856d", "#8a8f98", "#c0392b"   # palette of script 11
+BLUE, ORANGE, GREEN, GRAY, RED = "#2b6cb0", "#dd7a1f", "#23856d", "#8a8f98", "#c0392b"   # palette of script 12
 MARKER = "<!-- extras-start -->"
 
 plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
@@ -111,7 +111,7 @@ def scaled_interval(pred, q, floor=SCALE_FLOOR):
 
 
 def building_screen(df, pred_col, above_col, n_years):
-    """One row per building. Rule from script 11: all years present, a positive residual in at least two
+    """One row per building. Rule from script 12: all years present, a positive residual in at least two
     years, and a positive mean annual gap (kBtu). 'outside' = above the expected range in >= 2 years."""
     d = df.assign(_res=df["site_eui"] - df[pred_col])
     d["_gap"] = d["_res"] * d["floor_area"]
@@ -266,7 +266,7 @@ def fig_coverage(cov):
     y = np.arange(len(d))
     h = .36
     fig, ax = plt.subplots(figsize=(11, max(4.6, .5 * len(d) + 1.6)))
-    for off, pre, col, name in [(h / 2, "constant", BLUE, "Constant radius (script 11)"), (-h / 2, "scaled", GREEN, "Type-scaled radius")]:
+    for off, pre, col, name in [(h / 2, "constant", BLUE, "Constant radius (script 12)"), (-h / 2, "scaled", GREEN, "Type-scaled radius")]:
         if f"{pre}_coverage" not in d:
             continue
         ax.barh(y + off, d[f"{pre}_coverage"] * 100, height=h, color=col, label=name,
@@ -355,8 +355,8 @@ def fig_actual_vs_predicted(held, types_to_show):
         cap = np.quantile(np.r_[actual, pred], .99)
         ax.scatter(actual, pred, s=9, alpha=.22, color=color)
         ax.plot([0, cap], [0, cap], "--", color="#555")
-        ax.set(xlim=(0, cap), ylim=(0, cap), xlabel="Actual Site EUI (kBtu/ft²/year)", ylabel="Predicted Site EUI", title=title)
-        ax.text(.04, .95, f"n = {len(actual):,} building-years\nMAE = {np.abs(actual - pred).mean():.1f}\nR² = {r2(actual, pred):.2f}",
+        ax.set(xlim=(0, cap), ylim=(0, cap), xlabel="Actual Site EUI (kBtu/ft²/year)", ylabel="Predicted Site EUI", title=title.replace(" · ", "\n"))
+        ax.text(.04, .95, f"n = {len(actual):,} building-years\nMAE = {np.abs(actual - pred).mean():.3f}\nR² = {r2(actual, pred):.2f}",
                 transform=ax.transAxes, va="top", fontsize=8.5)
 
     panel(axes[0, 0], y, gen, "Held-out actual versus predicted · selected general model", BLUE)
@@ -585,7 +585,7 @@ def main():
     ap.add_argument("--cohort", default=PRIMARY)
     ap.add_argument("--building-id", action="append", help="draw a card for this held-out building (repeatable)")
     ap.add_argument("--interval", choices=["constant", "scaled"], default="constant",
-                    help="interval used for cards and the screen: script 11's constant radius (default) or the type-scaled radius")
+                    help="interval used for cards and the screen: script 12's constant radius (default) or the type-scaled radius")
     ap.add_argument("--no-report", action="store_true", help="do not modify results_report.html")
     args = ap.parse_args()
     cfg = load_config()
@@ -594,7 +594,7 @@ def main():
     held, types, cal, imp = load(args.cohort)
     held, q = add_intervals(held, cal)
     if q is None:
-        raise SystemExit("calibration_predictions_<cohort>.csv is missing: rerun scripts/11_property_type_results.py (patched version).")
+        raise SystemExit("calibration_predictions_<cohort>.csv is missing: rerun scripts/12_property_type_results.py (patched version).")
     if args.interval == "scaled":
         held = held.assign(band_low=held["scaled_low"], band_high=held["scaled_high"], above_band=held["above_scaled"])
         band_text = (f"90% interval calibrated on separate buildings (radius {100 * q:.0f}% of expected use, at least {SCALE_FLOOR:g} kBtu/ft² scale)")

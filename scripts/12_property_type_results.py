@@ -133,7 +133,7 @@ def evaluate_cohort(name, frame, cfg):
     selected_predict = lambda x: route_predict(x, general, specialists, choices)
     general_cal = predict(general, cal)
     portfolio_cal = selected_predict(cal)
-    # Saved so scripts/12_property_type_extras.py can compare constant and type-scaled intervals.
+    # Saved so scripts/13_property_type_extras.py can compare constant and type-scaled intervals.
     cal.assign(pred_general=general_cal, pred_portfolio=portfolio_cal, cohort=name).to_csv(
         OUT / f"calibration_predictions_{name}.csv", index=False)
     q_general = conformal_radius(cal, general_cal)
@@ -514,7 +514,7 @@ def write_report(summaries, aggregate, types, importance, example, cfg):
                         (f"{v:.2f}" if isinstance(v, float) else str(v)) for v in record) + " |")
     lines = ["# Updated property-type results", "", paragraphs[0][1], "", "## Recommendations by type", "", *md_table, ""]
     for title, body in paragraphs[1:]: lines += [f"## {title}", "", body, ""]
-    lines += ["## Reproduce", "", "```bash", "python scripts/03_clean_buildings.py", "python scripts/05_build_model_table.py", "python scripts/11_property_type_results.py", "pytest -q tests", "```", "", "See `outputs/property_type_results/results_report.html` for the self-contained illustrated report. All new tables and figures are in that folder."]
+    lines += ["## Reproduce", "", "```bash", "python scripts/03_clean_buildings.py", "python scripts/05_build_model_table.py", "python scripts/06_eda.py", "python scripts/12_property_type_results.py", "python scripts/13_property_type_extras.py", "python scripts/17_final_report.py", "python -m pytest -q tests", "```", "", "See `outputs/property_type_results/results_report.html` for the self-contained illustrated report. All new tables and figures are in that folder."]
     (ROOT / "docs/property_type_results.md").write_text("\n".join(lines))
 
 

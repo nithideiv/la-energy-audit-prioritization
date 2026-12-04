@@ -1,6 +1,6 @@
-"""Build the canonical report from verified step-11/12 outputs.
+"""Build the canonical report from verified step-12/13 outputs.
 
-Run scripts 03, 05, 06, 11, 12, then this script. No model is fitted here.
+Run scripts 03, 05, 06, 12, 13, then this script. No model is fitted here.
 The final report never combines legacy OOF figures with the fixed-test experiment.
 """
 from pathlib import Path
@@ -27,18 +27,18 @@ PRIMARY = "stable_single_building"
 def main():
     manifest = verify_analysis_files(SOURCE)
     if file_sha256(ROOT / "data/processed/model_table.csv") != manifest["input_sha256"]:
-        raise ValueError("The model table changed after fitting. Rerun scripts 06, 11, 12, and 13.")
+        raise ValueError("The model table changed after fitting. Rerun scripts 06, 12, 13, and 17.")
     eda = json.loads((ROOT / "outputs/eda_manifest.json").read_text())
     if eda["input_sha256"] != manifest["input_sha256"] or eda["cdd_figure_sha256"] != file_sha256(ROOT / "outputs/figures/cdd_vs_site_eui.png"):
-        raise ValueError("Exploratory scatterplot belongs to another run. Rerun scripts 06 and 13.")
+        raise ValueError("Exploratory scatterplot belongs to another run. Rerun scripts 06 and 17.")
     extras = json.loads((SOURCE / "extras_manifest.json").read_text())
     if extras["analysis_manifest_sha256"] != file_sha256(SOURCE / "run_manifest.json"):
-        raise ValueError("Step 12 belongs to another analysis run. Rerun scripts 12 and 13.")
+        raise ValueError("Step 13 belongs to another analysis run. Rerun scripts 13 and 17.")
     if extras["cohort"] != PRIMARY:
-        raise ValueError("Final report uses the stable-single-building cohort. Rerun script 12 without --cohort.")
+        raise ValueError("Final report uses the stable-single-building cohort. Rerun script 13 without --cohort.")
     for name, checksum in extras["artifact_sha256"].items():
         if file_sha256(SOURCE / name) != checksum:
-            raise ValueError(f"Step-12 artifact changed: {name}. Rerun scripts 12 and 13.")
+            raise ValueError(f"Step-13 artifact changed: {name}. Rerun scripts 13 and 17.")
     cfg = load_config()
     settings = cfg["property_type_analysis"]
     summary = json.loads((SOURCE / "analysis_summary.json").read_text())
@@ -188,7 +188,7 @@ def main():
                  paragraph("A completed evaluation requires independently assessed selected and unselected buildings, stratified across groups with known sampling probabilities, a frozen ranking and audit budget, and group confusion matrices with uncertainty. Auditing only selected buildings cannot identify missed opportunities. Appropriate demographic data and a stated unit of analysis would be needed for demographic comparisons; building uses are operational groups."),
                  '<p>Framework sources: <a href="https://www.propublica.org/article/how-we-analyzed-the-compas-recidivism-algorithm">ProPublica COMPAS methodology</a>; <a href="https://doi.org/10.1089/big.2016.0047">Chouldechova (2017)</a>.</p>',
                  "<h2>11. Reproduce and interpret</h2>",
-                 paragraph("Run scripts 03, 05, 06, 11, 12, and 13 in order (script 14 reproduces the feature-selection evidence) using the existing local downloads/geocodes. Older scripts 07–10 remain available for the legacy OOF and peer analyses, but their metrics and rankings must not be substituted into this report. The report checks hashes to detect mixed analysis artifacts. The Boston-paper comparison and verified audit outcomes remain future work."),
+                 paragraph("Run scripts 03, 05, 06, 12, 13, and 17 in order (script 14 reproduces the feature-selection evidence) using the existing local downloads/geocodes. Older scripts 07–10 remain available for the legacy OOF and peer analyses, but their metrics and rankings must not be substituted into this report. The report checks hashes to detect mixed analysis artifacts. The Boston-paper comparison and verified audit outcomes remain future work."),
                  paragraph("Cross-year quality filtering uses reported characteristics across the available study period. The experiment addresses new buildings in that period, not future-year forecasting. Latest-year filing incompleteness, reporting errors, coarse weather matching, single-split model selection, and unmeasured operating schedules limit interpretation.")]
     style = "body{font:16px/1.65 system-ui,sans-serif;color:#213341;max-width:1200px;margin:40px auto;padding:0 24px}h1{font-size:34px}h2{color:#164c72;margin-top:40px}.subtitle,figcaption{color:#526575}.scope{padding:18px;background:#eef5fa;border-left:4px solid #2b6cb0}img{width:100%;height:auto}figure{margin:28px 0}figcaption{font-size:13px}table{border-collapse:collapse;display:block;overflow-x:auto;font-size:12px}th,td{padding:8px 10px;border-bottom:1px solid #dbe4ea;text-align:left}th{background:#eef3f8}p{max-width:1100px}"
     page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>LA energy audit: final results</title><style>' + style + '</style></head><body>' + "\n".join(sections) + '</body></html>'
@@ -202,6 +202,11 @@ def main():
     (ROOT / "docs/final_results.md").write_text("# Final results\n\n" + "\n\n".join(bullets) +
         "\n\nOpen `outputs/final_report/final_results_report.html` for the coherent illustrated report. "
         "The tables, figures, card metadata, and checksums are in that directory.\n")
+    # Keep the tracked figure snapshots aligned with the verified final report.
+    snapshots = ROOT / "docs/report_figures"
+    snapshots.mkdir(parents=True, exist_ok=True)
+    for _, name in figure_map:
+        shutil.copyfile(OUT / "figures" / name, snapshots / name)
     print(f"Saved {OUT / 'final_results_report.html'}")
     print(f"Primary test sample: {predictions.building_id.nunique():,} buildings, {len(predictions):,} rows; general: {LABELS[primary['selected_general']]}")
 

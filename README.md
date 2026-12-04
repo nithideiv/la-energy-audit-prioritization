@@ -20,7 +20,7 @@ pip install -r requirements.txt
 
 ## 2. Run order
 
-Three script numbers are used twice (`11_`, `12_`, `13_`) because the per-property-type analysis and the type-exclusion experiment were added alongside the original pipeline. The filename is the identity of a script; use the order below, not the number prefix, to decide what runs first. Elsewhere in this README, "step 9" means `09_report_figures.py`, and "step 11", "step 12" and "step 13" mean `12_property_type_results.py`, `13_property_type_extras.py` and `17_final_report.py`.
+Script numbers refer to filename prefixes. The main held-out analysis runs `12_property_type_results.py`, `13_property_type_extras.py`, then `17_final_report.py`; `11_fairness_evaluation.py` belongs to the separate legacy path. Use the execution order below for dependencies.
 
 ### Path A: the canonical results (what the final report and paper use)
 
@@ -38,16 +38,16 @@ python scripts/04_geocode_buildings.py --prepare
 # Save its result as data/raw/census_batch_result.csv, then run:
 python scripts/04_geocode_buildings.py --parse data/raw/census_batch_result.csv
 python scripts/05_build_model_table.py
-python scripts/06_eda.py                       # writes eda_manifest.json, which step 13 checks
+python scripts/06_eda.py                       # writes eda_manifest.json, which step 17 checks
 python scripts/12_property_type_results.py     # per-type models, portfolio, held-out test, importance, HTML report
 python scripts/13_property_type_extras.py      # recommendation table, fairness, interval coverage, audit cards
 python scripts/17_final_report.py              # canonical report with checked figures, tables, and provenance
-python scripts/14_feature_ablation.py          # optional: evidence for the feature blocks; independent of 11-13
+python scripts/14_feature_ablation.py          # optional: evidence for the feature blocks; independent of 12/13/17
 python scripts/18_weather_comparison.py        # optional: building-only vs building+weather with no water inputs (the weather question)
 pytest -q tests
 ```
 
-`17_final_report.py` refuses to run if the model table changed after step 11 fitted. Whenever steps 3 to 5 change `model_table.csv`, rerun `06`, `11`, `12`, `13` in that order.
+`17_final_report.py` refuses to run if the model table changed after step 12 fitted. Whenever steps 3 to 5 change `model_table.csv`, rerun `06`, `12`, `13`, `17` in that order.
 
 ### Path B: the original out-of-fold analysis and ranking (legacy)
 
@@ -84,9 +84,9 @@ python scripts/16_type_exclusion_figures.py      # paired before/after bars; ref
 | 6 | `06_eda.py` | A | model table | EDA figures, `outputs/missingness.csv`, `outputs/eda_manifest.json` |
 | 7 | `12_property_type_results.py` | A | model table (needs `number_of_buildings`, `needs_data_review`, `total_water_use_kgal`, `benchmark_entity`), `config.yml` | `outputs/property_type_results/`: held-out predictions, per-type metrics, calibration predictions, importance, `feature_set_comparison_<cohort>.csv`, HTML report, `run_manifest.json` |
 | 8 | `13_property_type_extras.py` | A | outputs of `12_property_type_results.py` | recommendation table, interval coverage, selection fairness, held-out audit screen, figures 08 to 12, building audit cards |
-| 9 | `17_final_report.py` | A | steps 6, 11, 12 and their manifests | `outputs/final_report/` (HTML report, tables, figures, cards, manifest), `docs/final_results.md` |
+| 9 | `17_final_report.py` | A | scripts 06, 12, 13 and their manifests | `outputs/final_report/` (HTML report, tables, figures, cards, manifest), `docs/final_results.md` |
 | 10 | `14_feature_ablation.py` | A (optional) | model table, `config.yml` | `outputs/feature_ablation.csv`: repeated building-grouped CV on development buildings only |
-| 11 | `18_weather_comparison.py` | A (optional) | model table, `config.yml` | `outputs/weather_comparison/<cohort>/`: `weather_effect.csv` (MAE change from adding weather, with bootstrap interval), `test_metrics.csv`, `per_type_weather_effect.csv`, `weather_results.md`. Uses no water, filer or type-group inputs |
+| 11 | `18_weather_comparison.py` | A (optional) | model table, `config.yml` | `outputs/weather_comparison/<cohort>/`: `weather_effect.csv` (MAE change from adding weather, with bootstrap interval), `test_metrics.csv`, `per_type_weather_effect.csv`, `weather_results.md` (tracked snapshot: [docs/weather_results.md](docs/weather_results.md)). Uses no water, filer or type-group inputs |
 | B1 | `07_model_and_rank.py` | B | model table | `model_metrics.csv`, `oof_predictions.csv`, `audit_priority_ranking.csv`, `model_ranking_stability.csv`, `extreme_site_eui_review.csv`. Also scores absolute-error boosting on the old (`hgb_weather`) and engineered (`hgb_full`) feature sets on the same folds; the ranking still uses `rf_weather` |
 | B2 | `08_cluster.py` | B | model table | cluster tables |
 | B3 | `10_peer_compare.py` | B | model table | `peer_comparisons_annual.csv`, `audit_peer_ranking.csv`, peer sensitivity files |
@@ -95,7 +95,7 @@ python scripts/16_type_exclusion_figures.py      # paired before/after bars; ref
 | C1 | `15_type_exclusion_experiment.py` | C | `07` outputs, model table | `outputs/type_exclusion/` (`summary.csv`, `by_evaluated_type.csv`, `heldout_rows.csv`, `predictions.npz`, `COMPLETE`) |
 | C2 | `16_type_exclusion_figures.py` | C | `outputs/type_exclusion/` | `outputs/figures/report_fig6_type_exclusion.*`, `type_exclusion_all_types.*` |
 
-Step 12 options:
+Script 13 options:
 
 ```bash
 python scripts/13_property_type_extras.py --cohort stable_single_building   # default; other cohorts: all_eligible, common_types
@@ -104,7 +104,9 @@ python scripts/13_property_type_extras.py --interval scaled                 # ty
 python scripts/13_property_type_extras.py --no-report                       # do not insert the extras into the HTML report
 ```
 
-Step 11 reads the `property_type_analysis` block of `config.yml` (forest size, minimum buildings for a specialist model, minimum validation gain, enabled `feature_blocks`, ablation repeats). `13_property_type_extras.py` reads only what `12_property_type_results.py` wrote, so rerun that first if it reports a missing file. `17_final_report.py` must be run without `--cohort` on step 12, because it uses the stable-single-building cohort.
+Script 12 reads the `property_type_analysis` block of `config.yml` (forest size, minimum buildings for a specialist model, minimum validation gain, enabled `feature_blocks`, ablation repeats). `13_property_type_extras.py` reads only what `12_property_type_results.py` wrote, so rerun that first if it reports a missing file. `17_final_report.py` must be run with script 13 using its default cohort, because it uses the stable-single-building cohort.
+
+The three root runners are intentional: `run_all.py` runs the full pipeline, including slow scripts 07 and 15 and the manual geocoding checkpoint; `run_all_tests.py` runs only the tests; `run_weather_tests.py` runs the weather comparison and tests.
 
 The Census batch geocoder is deliberately a manual checkpoint so no addresses are sent without a team member reviewing the file. If the LA download already includes reliable latitude/longitude, Step 4 will use those and may not need a batch upload. Geocodes accumulate in `data/interim/geocodes.csv`, so after a fresh download only addresses not yet matched are prepared for upload.
 
@@ -162,15 +164,15 @@ Question: does fitting models for subsets of building types predict better than 
 
 **Intervals.** 90% split-conformal intervals from the calibration buildings (the largest absolute annual error per building), with a constant radius by default or a type-scaled radius with `--interval scaled`. Coverage varies by type, which is reported in `interval_coverage_by_type.csv` rather than hidden.
 
-**Main files** (step 11):
+**Main files** (script 12):
 
 - `heldout_predictions.csv`: general and portfolio prediction for every test building-year
 - `per_type_test_metrics.csv`: per-type error for the general model, the portfolio, and the type median
-- `calibration_predictions_<cohort>.csv`: calibration-split predictions used by step 12 for intervals
-- `feature_block_importance.csv`: permutation importance by feature block and, for step 12, single columns and within-type scopes
+- `calibration_predictions_<cohort>.csv`: calibration-split predictions used by script 13 for intervals
+- `feature_block_importance.csv`: permutation importance by feature block and, for script 13, single columns and within-type scopes
 - the HTML results report
 
-**Main files** (step 12):
+**Main files** (script 13):
 
 - `recommendations_by_type.csv`, `recommendations.md`: for each property type, which model to use and why (the takeaway table)
 - `interval_coverage_by_type.csv`: observed coverage of the 90% interval by type
@@ -179,11 +181,11 @@ Question: does fitting models for subsets of building types predict better than 
 - Figures: 08 recommendation by type, 09 fairness by type, 10 interval coverage, 11 actual vs. predicted, 12 feature importance
 - `figures/building_cards/<building_id>_audit_card.png`: the view for an individual building manager (reported vs. expected energy per year, typical error band, and why the building does or does not meet the audit screen)
 
-Limitations to state when reporting these results: the analysis uses one split, so a specialist route that wins by a small margin is provisional; the common-types cohort depends on which buildings land in training; the audit ranking from step 12 covers held-out buildings only; interval coverage is uneven across property types.
+Limitations to state when reporting these results: the analysis uses one split, so a specialist route that wins by a small margin is provisional; the common-types cohort depends on which buildings land in training; the audit ranking from script 13 covers held-out buildings only; interval coverage is uneven across property types.
 
 ### Rerunning with new data
 
-Everything downstream of the download is recomputed from the data, so rerunning Path A (and Path B if you use it) updates all tables and figures. `09_report_figures.py` computes its labels (counts, medians, flagged totals, best model) from the outputs, so the figures stay consistent with the data. The written report is not regenerated: after a rerun, take new numbers from `outputs/report_stats.json` and `outputs/property_type_results/`. The LA portal is updated over time, so a later download can change counts slightly (an earlier download had 21,418 usable rows and the October 26, 2026 download had 21,523).
+Everything downstream of the download is recomputed from the data, so rerunning Path A (and Path B if you use it) updates all tables and figures. `09_report_figures.py` computes its labels (counts, medians, flagged totals, best model) from the outputs, so the figures stay consistent with the data. The property-type summary and final results are regenerated by scripts 12 and 17, respectively. Review the remaining narrative after a rerun using `outputs/report_stats.json` and `outputs/property_type_results/`. The LA portal is updated over time, so a later download can change counts slightly (an earlier download had 21,418 usable rows and the October 26, 2026 download had 21,523).
 
 ## 4. Methodological guardrails
 
@@ -200,7 +202,7 @@ Everything downstream of the download is recomputed from the data, so rerunning 
 - The legacy ranking is sorted by absolute excess kBtu, which favors large buildings, and it uses `rf_weather`, whose top-decile overlap with `hgb_full` is only about 0.62. Report the ranking as a screen, not a precise ordering.
 - The peer ranking excludes records with changing reported core characteristics, multiple-building reporting boundaries, or floor area below 1,000 ft². It ranks only buildings above their peer median in at least two years and on average.
 - Occupancy (`OCCUPANCY` in the raw file, a self-reported 0-100 percent) is tested only in the `*_occ` models, which are scored on the same folds and seed as their non-occupancy counterparts. It is blank only for buildings that never filed energy data, so it is missing in 0% of modeled rows. Values outside 0-100 are treated as missing. The ranking still uses `rf_weather`.
-- In steps 11–12, the test split never alters which model is routed to a property type, and a property type is never fit on its own below the training and validation thresholds in `config.yml`.
+- In scripts 12–13, the test split never alters which model is routed to a property type, and a property type is never fit on its own below the training and validation thresholds in `config.yml`.
 
 ## 5. Interpreting the results
 
@@ -208,12 +210,12 @@ Compare models on the grouped out-of-fold rows of `model_metrics.csv` (the held-
 
 - Among the original candidates, a per-property-type median had the lowest MAE (22.4 kBtu/ft²), ahead of linear regression (24.7) and random forest (24.8); linear regression had the best RMSE and R² (0.15) of the three. Those models used only floor area, age, location, year and weather, so they could not beat knowing the property type.
 - With the engineered features (`hgb_full`, absolute-error boosting, same folds) grouped out-of-fold MAE is 19.2, versus 21.6 for the same model on the old features (`hgb_weather`) and 22.4 for the median. On the fixed 20% held-out buildings it is 18.1 versus 20.8. Most of that gain comes from water use (see "Feature blocks and the water caveat").
-- Annual weather barely moves error. Grouped out-of-fold MAE changes by +0.005 kBtu/ft² for linear regression (interval includes zero) and by -0.053 for random forest (interval [-0.104, -0.008]), about 0.2% of MAE. Treat weather as a negligible effect in these models, not a driver of prediction error. `scripts/18_weather_comparison.py` repeats the comparison with no water inputs on the held-out buildings (`outputs/weather_comparison/`), which is the cleanest answer to the weather question.
+- Annual weather barely moves error. Grouped out-of-fold MAE changes by +0.005 kBtu/ft² for linear regression (interval includes zero) and by -0.053 for random forest (interval [-0.104, -0.008]), about 0.2% of MAE. Treat weather as a negligible effect in these models, not a driver of prediction error. `scripts/18_weather_comparison.py` repeats the comparison with no water inputs on the held-out buildings ([tracked weather results](docs/weather_results.md)). In that follow-up, the validation-selected boosting family had MAE 19.6041 with building inputs and 19.8589 after adding weather: a +0.2548 change (95% paired building-bootstrap interval [+0.0413, +0.4727]). Adding weather worsened prediction in this comparison; these results do not estimate its physical or causal effect on energy use.
 - The ranking is therefore best read as a screen for persistent unexplained use, not as a measure of inefficiency. `07_model_and_rank.py` uses the random forest with weather as its primary model, which is not the lowest-MAE model, so check `model_ranking_stability.csv` before relying on exact rank positions.
 
 - Adding occupancy (`linear_weather_occ`, `rf_weather_occ`) lowered grouped out-of-fold MAE by 0.03 (linear) and 0.11 (random forest) kBtu/ft², and the bootstrap intervals in `occupancy_effect_bootstrap` include zero, so the gain is not distinguishable from noise. Random forest RMSE and R² were slightly worse with it. Occupancy is 95-100% for most buildings, so it carries little signal; the exception is the few buildings below 50% occupied, which have much lower EUI.
 
-Per-property-type results (steps 11–13, stable single-building cohort). These use 3,684 annual test records from 1,398 unseen buildings and a separate training/validation/calibration/test design; their MAE values must not be compared directly with the legacy grouped OOF results above. The numbers are copied from `docs/final_results.md`, which `17_final_report.py` writes, so take updates from that file:
+Per-property-type results (scripts 12, 13 and 17, stable single-building cohort). These use 3,684 annual test records from 1,398 unseen buildings and a separate training/validation/calibration/test design; their MAE values must not be compared directly with the legacy grouped OOF results above. The numbers are copied from `docs/final_results.md`, which `17_final_report.py` writes, so take updates from that file:
 
 - Validation selects absolute-error gradient boosting as the general model. Test MAE is 17.329 for that model, 17.359 for the routed portfolio, and 20.477 for the property-type median baseline. R² and RMSE are in `outputs/property_type_results/test_metrics.csv`.
 - General minus baseline MAE is −3.148, with a paired building-bootstrap 95% interval of [−4.063, −2.340]. The interval excludes zero, so the general model now clearly beats the type median (it did not before the feature work: −0.09, interval [−0.60, +0.49]).
@@ -246,7 +248,7 @@ Two further ideas were tried on development data and dropped because they raised
 
 **Water.** Total water use is a separate utility record from the same annual filing, available for about 98% of rows. It is not energy-derived, so it does not break the guardrail above, but it measures how intensively a building is operated, and a model that conditions on it expects more energy from high-water buildings. The audit residual then means "more energy than similar buildings with similar water use". That is a fairer peer comparison for some purposes, and it can hide waste that shows up in both utilities. If you prefer the stricter reading, remove `water` from `feature_blocks`: test MAE on the primary cohort is then 19.535 rather than 17.329, still slightly better than the old 19.859.
 
-**How to describe this in the report.** The project question is about weather, and the evidence is that weather adds almost nothing once building characteristics are known. The headline improvement comes from water use, which is not weather; it works as a control for how intensively a building is operated. Report the with-water and without-water numbers together, state that the weather result does not depend on water (`scripts/18_weather_comparison.py` uses no water inputs), and avoid presenting the drop from about 19.9 to 17.3 as a weather finding. Step 11 always reports old, without-water, and default feature sets side by side.
+**How to describe this in the report.** The project question is about weather. The legacy OOF models show small changes, while the separate [held-out weather comparison](docs/weather_results.md) shows higher error after adding weather for the validation-selected boosting family. The headline improvement comes from water use, which is not weather; it works as a control for how intensively a building is operated. Report the with-water and without-water numbers together, state that the weather result does not depend on water (`scripts/18_weather_comparison.py` uses no water inputs), and avoid presenting the drop from about 19.9 to 17.3 as a weather finding. Script 12 always reports old, without-water, and default feature sets side by side.
 
 The legacy ranking (`rf_weather`) is unchanged; moving it to the engineered features is a separate decision, and `model_ranking_stability.csv` shows the top-decile overlap between `hgb_full` and the existing models (about 0.62 with `rf_weather`).
 
@@ -262,7 +264,7 @@ Results are saved separately in `outputs/type_exclusion/`: `summary.csv`, `by_ev
 pytest -q tests
 ```
 
-This includes `tests/test_property_extras.py`, which checks the Wilson interval, the type-scaled conformal radius, and the audit-screen rule and ranking used in step 12.
+This includes `tests/test_property_extras.py`, which checks the Wilson interval, the type-scaled conformal radius, and the audit-screen rule and ranking used in script 13.
 
 ## 7. Data sources
 
@@ -285,6 +287,6 @@ The current portal export labels the year field `Program Year` (the portal descr
 - Filing for the most recent program year lags the consumption year. PY 2025 (calendar-2025 data, filed in 2026) has fewer usable rows than earlier years (6,603 against 7,566 for 2023 in the October 26, 2026 download), so the three-year ranking eligibility rule may exclude more buildings than it otherwise would.
 - The original year field is kept unchanged in `buildings_clean.csv`.
 
-### Updated paper
+### Tracked report documents
 
-The current paper is `docs/preliminary_report.tex`, with its compiled PDF at `docs/preliminary_report.pdf`. It uses the refreshed stable-single-building test results, includes the specialist comparison and COMPAS-inspired evaluation framework, and labels the earlier type-exclusion figure as historical. The exact figures used by the paper are retained under `docs/report_figures/` so the saved paper compiles independently of ignored analysis outputs. Compile from `docs/` using `pdflatex preliminary_report.tex` twice. After rerunning the analysis, refresh the corresponding paper figures from step 13 and review the narrative and tables before recompiling.
+[Final results](docs/final_results.md), [property-type results](docs/property_type_results.md), [weather results](docs/weather_results.md), and the [report outline](docs/report_outline.md) are available in the repository. The detailed HTML report is generated at `outputs/final_report/final_results_report.html`; `scripts/17_final_report.py` also refreshes all nine canonical figure snapshots under `docs/report_figures/`. The preliminary paper source and PDF are no longer included. Review the narrative and tables after rerunning the analysis.

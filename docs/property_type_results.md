@@ -52,8 +52,11 @@ This experiment estimates generalization to unseen buildings in the recorded 202
 ```bash
 python scripts/03_clean_buildings.py
 python scripts/05_build_model_table.py
-python scripts/11_property_type_results.py
-pytest -q tests
+python scripts/06_eda.py
+python scripts/12_property_type_results.py
+python scripts/13_property_type_extras.py
+python scripts/17_final_report.py
+python -m pytest -q tests
 ```
 
 See `outputs/property_type_results/results_report.html` for the self-contained illustrated report. All new tables and figures are in that folder.
