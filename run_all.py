@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+
+'''
+only has scripts 1-17
+'''
+
 """Run the energy project from its root, preserving the existing script names."""
 from pathlib import Path
 import argparse
