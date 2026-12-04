@@ -131,9 +131,9 @@
   },
   "weather_effect_bootstrap": {
     "random_forest": {
-      "mae_diff": -0.053331951744996824,
-      "ci95_low": -0.10400311738507033,
-      "ci95_high": -0.0077338565812661115
+      "mae_diff": -0.053331951744996955,
+      "ci95_low": -0.10400311738507048,
+      "ci95_high": -0.0077338565812662815
     },
     "linear": {
       "mae_diff": 0.004940441689572519,
@@ -144,9 +144,9 @@
   },
   "occupancy_effect_bootstrap": {
     "random_forest": {
-      "mae_diff": -0.11139869178304088,
-      "ci95_low": -0.2687990130651919,
-      "ci95_high": 0.0638792955198735
+      "mae_diff": -0.11139869178304078,
+      "ci95_low": -0.2687990130651917,
+      "ci95_high": 0.06387929551987358
     },
     "linear": {
       "mae_diff": -0.029985768213191648,
@@ -156,17 +156,17 @@
     "n_bootstrap": 1000
   },
   "residuals": {
-    "mean": -0.5509659678590697,
+    "mean": -0.5509659678590696,
     "median": -2.466139420764442,
     "share_positive": 0.4254630715123095
   },
   "median_residual_by_type": {
     "Multifamily Housing": -0.0852825100825143,
     "Office": -5.103248429348412,
-    "Non-Refrigerated Warehouse": -5.227119628057125,
+    "Non-Refrigerated Warehouse": -5.227119628057126,
     "Manufacturing/Industrial Plant": -29.842093999519022,
     "Distribution Center": -7.561653583453582,
-    "Retail Store": -16.397773472823506,
+    "Retail Store": -16.39777347282351,
     "Self-Storage Facility": -1.5790175403300402,
     "Strip Mall": -18.735213288563287
   },
@@ -219,7 +219,7 @@
     "eligible_share_of_three_year": 0.4324142568930733,
     "top_decile_size": 258,
     "top100_excess_share": 0.5621798457861115,
-    "top_decile_excess_share": 0.7393166309717701,
+    "top_decile_excess_share": 0.7393166309717703,
     "eligible_negative_mean_excess": 131,
     "flagged_total": 67,
     "flagged_in_top_decile": 53,
@@ -233,9 +233,9 @@
         "property_type": "Data Center",
         "floor_area": 471004.0,
         "mean_actual_site_eui": 1176.1666666666667,
-        "mean_predicted_site_eui": 352.71423768638783,
-        "mean_annual_excess_kbtu": 387849387.8594273,
-        "actual_to_predicted_ratio": 3.3346163579380175,
+        "mean_predicted_site_eui": 352.7142376863879,
+        "mean_annual_excess_kbtu": 387849387.8594272,
+        "actual_to_predicted_ratio": 3.3346163579380166,
         "check_data_first": false
       },
       {
@@ -283,9 +283,9 @@
         "property_type": "Manufacturing/Industrial Plant",
         "floor_area": 200003.0,
         "mean_actual_site_eui": 391.93333333333334,
-        "mean_predicted_site_eui": 53.520547863556175,
+        "mean_predicted_site_eui": 53.52054786355618,
         "mean_annual_excess_kbtu": 67683572.33231185,
-        "actual_to_predicted_ratio": 7.323044120036243,
+        "actual_to_predicted_ratio": 7.323044120036242,
         "check_data_first": true
       },
       {
@@ -327,6 +327,108 @@
         "mean_annual_excess_kbtu": 50297337.67082856,
         "actual_to_predicted_ratio": 4.614896335015972,
         "check_data_first": false
+      }
+    ],
+    "top10_excluding_flagged": [
+      {
+        "priority_rank": 1,
+        "rank_excluding_flagged": 1.0,
+        "property_type": "Data Center",
+        "floor_area": 471004.0,
+        "mean_actual_site_eui": 1176.1666666666667,
+        "mean_predicted_site_eui": 352.7142376863879,
+        "mean_annual_excess_kbtu": 387849387.8594272,
+        "actual_to_predicted_ratio": 3.3346163579380166
+      },
+      {
+        "priority_rank": 2,
+        "rank_excluding_flagged": 2.0,
+        "property_type": "Transportation Terminal/Station",
+        "floor_area": 501396.0,
+        "mean_actual_site_eui": 392.1666666666667,
+        "mean_predicted_site_eui": 88.52501706750041,
+        "mean_annual_excess_kbtu": 152244708.54242358,
+        "actual_to_predicted_ratio": 4.430009500790485
+      },
+      {
+        "priority_rank": 3,
+        "rank_excluding_flagged": 3.0,
+        "property_type": "Museum",
+        "floor_area": 1215400.0,
+        "mean_actual_site_eui": 164.96666666666667,
+        "mean_predicted_site_eui": 46.12854224386728,
+        "mean_annual_excess_kbtu": 144435856.42347038,
+        "actual_to_predicted_ratio": 3.576238455456475
+      },
+      {
+        "priority_rank": 8,
+        "rank_excluding_flagged": 4.0,
+        "property_type": "Hospital (General Medical & Surgical)",
+        "floor_area": 403997.0,
+        "mean_actual_site_eui": 213.2,
+        "mean_predicted_site_eui": 76.4335998797499,
+        "mean_annual_excess_kbtu": 55253215.34938067,
+        "actual_to_predicted_ratio": 2.7893491911334745
+      },
+      {
+        "priority_rank": 9,
+        "rank_excluding_flagged": 5.0,
+        "property_type": "Office",
+        "floor_area": 1699782.0,
+        "mean_actual_site_eui": 66.56666666666666,
+        "mean_predicted_site_eui": 35.04843805916304,
+        "mean_annual_excess_kbtu": 53574117.658919714,
+        "actual_to_predicted_ratio": 1.899276268868236
+      },
+      {
+        "priority_rank": 10,
+        "rank_excluding_flagged": 6.0,
+        "property_type": "Office",
+        "floor_area": 351009.0,
+        "mean_actual_site_eui": 182.9333333333333,
+        "mean_predicted_site_eui": 39.63974920634922,
+        "mean_annual_excess_kbtu": 50297337.67082856,
+        "actual_to_predicted_ratio": 4.614896335015972
+      },
+      {
+        "priority_rank": 12,
+        "rank_excluding_flagged": 7.0,
+        "property_type": "Office",
+        "floor_area": 380653.0,
+        "mean_actual_site_eui": 151.66666666666666,
+        "mean_predicted_site_eui": 35.54875638127302,
+        "mean_annual_excess_kbtu": 44200630.90386594,
+        "actual_to_predicted_ratio": 4.266440857733189
+      },
+      {
+        "priority_rank": 14,
+        "rank_excluding_flagged": 8.0,
+        "property_type": "Office",
+        "floor_area": 890000.0,
+        "mean_actual_site_eui": 100.66666666666669,
+        "mean_predicted_site_eui": 53.93598721617886,
+        "mean_annual_excess_kbtu": 41590304.71093414,
+        "actual_to_predicted_ratio": 1.8664100142116296
+      },
+      {
+        "priority_rank": 15,
+        "rank_excluding_flagged": 9.0,
+        "property_type": "Office",
+        "floor_area": 862638.0,
+        "mean_actual_site_eui": 90.06666666666666,
+        "mean_predicted_site_eui": 44.24009729067232,
+        "mean_annual_excess_kbtu": 39531740.15336901,
+        "actual_to_predicted_ratio": 2.0358605017276155
+      },
+      {
+        "priority_rank": 16,
+        "rank_excluding_flagged": 10.0,
+        "property_type": "Energy/Power Station",
+        "floor_area": 179622.0,
+        "mean_actual_site_eui": 282.76666666666665,
+        "mean_predicted_site_eui": 84.58349573142907,
+        "mean_annual_excess_kbtu": 35598057.52972925,
+        "actual_to_predicted_ratio": 3.343047768615666
       }
     ]
   },
@@ -549,7 +651,7 @@
     {
       "model": "rf_weather_occ",
       "scope": "fixed_20pct_heldout_buildings",
-      "MAE": 24.504322657042284,
+      "MAE": 24.50432265704228,
       "RMSE": 58.662743568715186,
       "R2": -0.0691734058506454
     },
@@ -557,8 +659,8 @@
       "model": "rf_weather",
       "scope": "fixed_20pct_heldout_buildings",
       "MAE": 24.65913761927071,
-      "RMSE": 58.20990513421098,
-      "R2": -0.0527304619950772
+      "RMSE": 58.209905134210985,
+      "R2": -0.0527304619950774
     },
     {
       "model": "rf_weather_occ",
@@ -598,7 +700,7 @@
     {
       "model": "rf_weather",
       "scope": "grouped_oof_all_buildings",
-      "MAE": 24.82339452342277,
+      "MAE": 24.823394523422767,
       "RMSE": 63.89008132673263,
       "R2": 0.0814950367957199
     },
@@ -772,7 +874,7 @@
     },
     {
       "k": 4,
-      "inertia": 91763.08026787746,
+      "inertia": 91763.08026787748,
       "silhouette": 0.3329738411293198
     },
     {
@@ -787,7 +889,7 @@
     },
     {
       "k": 7,
-      "inertia": 62936.13139867706,
+      "inertia": 62936.13139867707,
       "silhouette": 0.3241208788772232
     },
     {
@@ -894,8 +996,8 @@
     "buildings_needing_data_review": 990
   },
   "geocoding_report": {
-    "latest_batch_submitted": 133,
-    "latest_batch_matched": 11,
+    "latest_batch_submitted": 122,
+    "latest_batch_matched": 0,
     "cumulative_matched": 8046,
     "total_buildings": 8168,
     "cumulative_match_rate": 0.9850636630754163

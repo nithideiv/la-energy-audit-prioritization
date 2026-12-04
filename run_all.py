@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-
-'''
-only has scripts 1-17
-'''
-
 """Run the energy project from its root, preserving the existing script names."""
 from pathlib import Path
 import argparse
@@ -32,6 +27,7 @@ ORDER = (
     '15_type_exclusion_experiment.py',
     '16_type_exclusion_figures.py',
     '17_final_report.py',
+    '18_weather_comparison.py',
 )
 STATE = ROOT / 'outputs/pipeline_state.json'
 
@@ -87,7 +83,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--resume', action='store_true', help='Skip successful scripts from this run; inputs must be unchanged.')
     parser.add_argument('--geocode-result', type=Path, help='Reviewed Census batch CSV, relative to the project root or absolute.')
-    parser.add_argument('--tests', action='store_true', help='Run python -m pytest -q tests after all scripts succeed.')
+    tests = parser.add_mutually_exclusive_group()
+    tests.add_argument('--tests', dest='tests', action='store_true', help='Run tests after all scripts succeed (default).')
+    tests.add_argument('--skip-tests', dest='tests', action='store_false', help='Skip the default test run.')
+    parser.set_defaults(tests=True)
     parser.add_argument('--dry-run', action='store_true', help='Print the full plan without reading state or running/writing anything.')
     args = parser.parse_args()
     if args.dry_run:
@@ -95,7 +94,7 @@ def main():
             suffix = ' --prepare; --parse RESULT if needed (manual Census checkpoint)' if name.startswith('04_') else ''
             print(f'{position:2}. python scripts/{name}{suffix}')
         if args.tests:
-            print('18. python -m pytest -q tests')
+            print(f'{len(ORDER) + 1:2}. python -m pytest -q tests')
         print('Preview only. Resume may skip completed scripts; project prerequisites were not checked.')
         return 0
 
@@ -119,7 +118,7 @@ def main():
         try:
             state = json.loads(STATE.read_text())
             completed = state['completed']
-            if state['order'] != list(ORDER) or not isinstance(completed, list) or completed != list(ORDER[:len(completed)]):
+            if state['order'] not in (list(ORDER), list(ORDER[:-1])) or not isinstance(completed, list) or completed != list(ORDER[:len(completed)]):
                 raise ValueError('Progress is incompatible with this runner.')
         except (ValueError, KeyError, TypeError) as error:
             parser.error(f'Cannot resume: {error}. Start a fresh run.')
@@ -128,9 +127,9 @@ def main():
     save_progress(completed)
     for position, name in enumerate(ORDER, 1):
         if name in completed:
-            print(f'[{position}/17] Already completed: {name}', flush=True)
+            print(f'[{position}/{len(ORDER)}] Already completed: {name}', flush=True)
             continue
-        print(f'\n[{position}/17] Running {name}', flush=True)
+        print(f'\n[{position}/{len(ORDER)}] Running {name}', flush=True)
         try:
             if name.startswith('04_'):
                 if not geocode(result):
@@ -148,7 +147,7 @@ def main():
         except subprocess.CalledProcessError:
             print('Tests failed. Fix the cause, then use --resume --tests.', file=sys.stderr)
             return 1
-    print('\nAll 17 scripts completed. Report: outputs/final_report/final_results_report.html', flush=True)
+    print(f'\nAll {len(ORDER)} scripts completed. Report: outputs/final_report/final_results_report.html', flush=True)
     return 0
 
 
